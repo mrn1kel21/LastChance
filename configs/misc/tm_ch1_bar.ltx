@@ -1,0 +1,123 @@
+[my_task_art_medusa]
+icon = ui_inGame2_Issledovanie_anomaliy
+prior = 2
+storyline = false
+title = my_task_art_medusa_name
+descr = my_task_art_medusa_text
+target = {=actor_has_item(af_medusa)} my_npc_barman, pstor:my_medusa_area_id
+condlist_0 = {+my_quest_art_done} complete
+condlist_1 = {+my_medusa_spent_tech} complete
+condlist_2 = {+my_medusa_spent_valet} complete
+
+[my_task_talk_boroda]
+icon = ui_inGame2_Sdelka
+prior = 10
+storyline = true
+title = my_task_talk_boroda_name
+descr = my_task_talk_boroda_text
+target = my_npc_barman
+condlist_0 = {+my_boroda_contract_info} complete
+
+[my_task_meet_vereshagin]
+icon = ui_inGame2_Sklad_dolga
+prior = 9
+storyline = true
+title = my_task_meet_vereshagin_name
+descr = my_task_meet_vereshagin_text
+target = my_npc_vereshagin
+condlist_0 = {+my_vereshagin_contract} complete
+
+[my_task_duty_investigation]
+icon = ui_inGame2_Sklad_dolga
+prior = 8
+storyline = false
+title = my_task_duty_investigation_name
+descr = {+my_duty_supplies_found} my_task_duty_investigation_return_text, my_task_duty_investigation_text
+target = {+my_duty_supplies_found} my_npc_vereshagin, pstor:my_duty_inv_area_id
+condlist_0 = {+my_duty_investigation_done} complete
+condlist_1 = {+my_route_shadow} fail
+
+[my_task_recruit_vintar]
+icon = ui_inGame2_Put_v_pripyat
+prior = 7
+storyline = true
+title = my_task_recruit_vintar_name
+descr = my_task_recruit_vintar_text
+target = my_npc_vintar
+condlist_0 = {+my_vintar_ready} complete
+
+[my_task_vintar_debt]
+icon = ui_inGame2_Dolgi
+prior = 8
+storyline = true
+title = my_task_vintar_debt_name
+descr = {+my_vintar_raid_done} my_task_vintar_debt_raid_text, {+my_vintar_invest_evidence} my_task_vintar_debt_invest_text, my_task_vintar_debt_text
+target = {+my_vintar_invest_evidence} my_npc_barman, {+my_vintar_raid_done} my_npc_vintar, {+my_vintar_raid_active} pstor:my_vintar_raid_area_id, {+my_vintar_invest_active} pstor:my_hangar_evid_area_id, my_npc_barman
+condlist_0 = {+my_vintar_debt_paid} complete
+
+[my_task_vintar_kit]
+icon = ui_inGame2_Instrumenti
+prior = 7
+storyline = true
+title = my_task_vintar_kit_name
+descr = {=actor_has_item(my_vintar_bolt_part)} my_task_vintar_kit_return_text, my_task_vintar_kit_text
+target = {=actor_has_item(my_vintar_bolt_part)} tech_bar, {+my_roof_part_spawned} pstor:my_roof_part_area_id, tech_bar
+condlist_0 = {+my_tech_kit_given} complete
+
+[my_task_poltos_detector]
+icon = ui_inGame2_Radiotechnika
+prior = 6
+storyline = true
+title = my_task_poltos_detector_name
+descr = {+my_valet_detector_fixed_got} my_task_poltos_detector_return_text, {+my_valet_detector_broken_got} my_task_poltos_detector_repair_text, {+my_tower_det_spawned} my_task_poltos_detector_search_text, {+my_poltos_talked} my_task_poltos_detector_valet_text, my_task_poltos_detector_text
+target = {+my_valet_detector_fixed_got} my_npc_poltos, {+my_valet_detector_broken_got} machine_tech_dolg, {+my_tower_det_spawned} pstor:my_tower_det_area_id, {+my_poltos_talked} my_npc_valet, my_npc_poltos
+condlist_0 = {+my_poltos_ready} complete
+
+[my_task_tim_check]
+icon = ui_inGame2_Neizvestniy
+prior = 4
+storyline = false
+title = my_task_tim_check_name
+descr = {+my_tim_trial_won} my_task_tim_check_won_text, {+my_tim_dog_killed} my_task_tim_check_dog_text, my_task_tim_check_text
+target = {+my_tim_trial_won} my_npc_tim, {+my_tim_trial_active} pstor:my_tim_trial_area_id, my_npc_tim
+condlist_0 = {+my_tim_accepted} complete
+condlist_1 = {+my_tim_refused} complete
+
+[my_task_visit_tech]
+icon = ui_inGame2_Peremennoe_psi_izluchenie
+prior = 5
+storyline = true
+title = my_task_visit_tech_name
+descr = my_task_visit_tech_text
+target = machine_tech_dolg
+condlist_0 = {+my_tech_psy_started} complete
+condlist_1 = {+my_tech_psy_done} complete
+condlist_2 = {+my_tech_cheap_gear} complete
+
+[my_task_tech_psy]
+icon = ui_inGame2_Instrumenti
+prior = 5
+storyline = true
+title = my_task_tech_psy_name
+descr = {+my_tech_craft_ready} my_task_tech_psy_ready_text, {+my_tech_crafting} my_task_tech_psy_wait_text, {=actor_has_item(toolkit_2)} my_task_tech_psy_return_text, my_task_tech_psy_text
+target = {+my_tech_craft_ready} machine_tech_dolg, {+my_tech_crafting} nil, {=actor_has_item(toolkit_2)} machine_tech_dolg, pstor:my_tech_tools_area_id
+condlist_0 = {+my_tech_psy_done} complete
+condlist_1 = {+my_tech_cheap_gear} complete
+
+[my_task_farewell_boroda]
+icon = ui_inGame2_Razgovor_s_glazu_na_glaz
+prior = 3
+storyline = true
+title = my_task_farewell_boroda_name
+descr = my_task_farewell_boroda_text
+target = my_npc_barman
+condlist_0 = {+my_boroda_thermos_got} complete
+
+[my_task_bar_departure]
+icon = ui_inGame2_Put_v_pripyat
+prior = 3
+storyline = true
+title = my_task_bar_departure_name
+descr = {+my_gate_breach_done} my_task_bar_departure_go_text, my_task_bar_departure_text
+target = my_npc_vintar_gate
+condlist_0 = {+my_chapter1_complete} complete

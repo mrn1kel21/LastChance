@@ -1,0 +1,88 @@
+-- =====================================================================
+-- my_pos_debug.script
+-- Отладочный вывод координат на любой локации.
+-- =====================================================================
+
+local ENABLED  = true     -- false перед релизом
+local MODE     = "actor"  -- "actor", "camera", "both"
+local EVERY_MS = 3000     -- интервал обновления, мс
+local SILENT   = true     -- true = без звука ПДА каждые 3 сек; false = со звуком
+
+-- ВРЕМЕННЫЙ ТЕСТ "21" ПРИ СТАРТЕ (false — отключить)
+local TEST_DICE          = false
+local TEST_DICE_DELAY_MS = 1500 -- если в ch1_intro есть стартовая заставка, увеличьте до 4000–5000
+
+local next_show      = 0
+local dice_test_done = false
+local dice_test_at   = nil
+
+local function dbg(fmt, ...)
+    local s = string.format(fmt, ...)
+    if log1 then pcall(log1, s) end
+    pcall(function() printf("%s", s) end)
+end
+
+local function safe_vertex_y(lvid)
+    if not lvid or lvid >= 4294967295 then return "?" end
+    local vy = "?"
+    pcall(function()
+        local vp = level.vertex_position(lvid)
+        if vp then vy = string.format("%.2f", vp.y) end
+    end)
+    return vy
+end
+
+function update()
+    if db.actor == nil then return end
+
+    if TEST_DICE and not dice_test_done then
+        local t = time_global()
+        if not dice_test_at then
+            dice_test_at = t + TEST_DICE_DELAY_MS
+        elseif t >= dice_test_at and db.actor:alive() and not db.actor:is_talking() then
+            dice_test_done = true
+            if mod_bar_ui and mod_bar_ui.open_dice_game then
+                mod_bar_ui.open_dice_game(400, function(won)
+                    local msg = won and "ТЕСТ 21: Победа!" or "ТЕСТ 21: Проигрыш."
+                    pcall(news_manager.send_tip, db.actor, msg, nil, nil, 4000)
+                end)
+            end
+        end
+    end
+
+    if not ENABLED then return end
+
+    local t = time_global()
+    if t < next_show then return end
+    next_show = t + EVERY_MS
+
+    local lvl = level.name() or "?"
+    local parts = {}
+
+    if MODE == "actor" or MODE == "both" then
+        local a = db.actor:position()
+        local lv = db.actor:level_vertex_id()
+        parts[#parts + 1] = string.format("[%s] ACTOR x=%.2f y=%.2f z=%.2f (node_y=%s) lvid=%d gvid=%d",
+            lvl, a.x, a.y, a.z, safe_vertex_y(lv), lv, db.actor:game_vertex_id())
+    end
+
+    if MODE == "camera" or MODE == "both" then
+        local c = device().cam_pos
+        local lv = 4294967295
+        pcall(function() lv = level.vertex_id(c) end)
+        parts[#parts + 1] = string.format("[%s] CAM x=%.2f y=%.2f z=%.2f (node_y=%s) lvid=%d",
+            lvl, c.x, c.y, c.z, safe_vertex_y(lv), lv)
+    end
+
+    if #parts == 0 then return end
+    local text = table.concat(parts, " | ")
+
+    if SILENT then
+        pcall(function()
+            db.actor:give_game_news("POS", text, "ui_iconsTotal_grouping", 0, EVERY_MS + 1000, 0)
+        end)
+    else
+        pcall(news_manager.send_tip, db.actor, text, nil, nil, EVERY_MS + 1000)
+    end
+    dbg("POS %s", text)
+end

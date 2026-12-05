@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<w>
+    <cursor x="0" y="0" width="30" height="30" stretch="1" native_scale="false">
+        <texture x="0" y="0" width="32" height="32" shader="hud\cursor">ui\ui_cursor_min</texture>
+    </cursor>
+</w>

@@ -1,0 +1,89 @@
+[logic]
+active = {+my_poltos_arrived} remark@counter, remark@wait
+can_select_weapon = false
+meet = meet@my_poltos_talk
+
+[smart_terrains]
+none = true
+
+[remark@wait]
+anim = my_idle
+meet = meet@my_poltos
+invulnerable = true
+combat_ignore_cond = true
+combat_ignore_keep_when_attacked = true
+danger = danger@ignore
+gather_items_enabled = false
+help_wounded_enabled = false
+corpse_detection_enabled = false
+on_timer = 0 | walker@poltos
+
+[walker@poltos]
+path_walk = my_poltos_walk
+def_state_moving1 = walk_noweap
+meet = meet@my_poltos
+invulnerable = true
+combat_ignore_cond = true
+combat_ignore_keep_when_attacked = true
+danger = danger@ignore
+gather_items_enabled = false
+help_wounded_enabled = false
+corpse_detection_enabled = false
+on_signal = arrived | remark@counter %+my_poltos_arrived%
+
+[remark@counter]
+anim = my_idle
+target = pos|131.25,-4.84,28.85
+meet = meet@my_poltos_talk
+invulnerable = true
+combat_ignore_cond = true
+combat_ignore_keep_when_attacked = true
+danger = danger@ignore
+gather_items_enabled = false
+help_wounded_enabled = false
+corpse_detection_enabled = false
+
+[danger@ignore]
+ignore_distance = 0
+ignore_distance_corpse = 0
+ignore_distance_sound = 0
+ignore_distance_hit = 0
+
+[meet@my_poltos]
+use = false
+allow_break = true
+abuse = false
+trade_enable = false
+meet_on_talking = false
+close_distance = 0
+close_anim = nil
+close_snd_distance = 0
+close_snd_hello = nil
+close_snd_bye = nil
+close_victim = nil
+far_distance = 0
+far_anim = nil
+far_snd_distance = 0
+far_snd = nil
+far_victim = nil
+snd_on_use = nil
+
+[meet@my_poltos_talk]
+use = true
+allow_break = {+my_intro_talk_poltos} true, false
+abuse = false
+trade_enable = false
+meet_on_talking = false
+meet_dialog = {-my_intro_talk_poltos} my_dlg_poltos_intro, nil
+close_distance = 0
+close_anim = nil
+close_snd_distance = 0
+close_snd_hello = nil
+close_snd_bye = nil
+close_victim = nil
+far_distance = 0
+far_anim = nil
+far_snd_distance = 0
+far_snd = nil
+far_victim = nil
+snd_on_use = nil

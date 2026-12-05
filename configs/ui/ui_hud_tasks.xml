@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<w>
+    <hud_tasks_root x="0" y="0" width="1024" height="768">
+        <story_icon x="0" y="0" width="24" height="24" stretch="1"/>
+        <story_shadow x="0" y="0" width="284" height="42" complex_mode="1">
+            <text font="ui_font_bender_bold_18" r="0" g="0" b="0" a="235" align="l" vert_align="c"/>
+        </story_shadow>
+        <story_title x="0" y="0" width="284" height="42" complex_mode="1">
+            <text font="ui_font_bender_bold_18" r="245" g="215" b="145" a="255" align="l" vert_align="c"/>
+        </story_title>
+
+        <side_icon x="0" y="0" width="24" height="24" stretch="1"/>
+        <side_shadow x="0" y="0" width="284" height="42" complex_mode="1">
+            <text font="ui_font_bender_bold_18" r="0" g="0" b="0" a="235" align="l" vert_align="c"/>
+        </side_shadow>
+        <side_title x="0" y="0" width="284" height="42" complex_mode="1">
+            <text font="ui_font_bender_bold_18" r="220" g="230" b="238" a="255" align="l" vert_align="c"/>
+        </side_title>
+    </hud_tasks_root>
+</w>

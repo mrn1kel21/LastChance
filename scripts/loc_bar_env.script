@@ -1,0 +1,239 @@
+-- =====================================================================
+-- loc_bar_env.script
+-- Окружение локации «Бар»:
+--   1) фоновый звук кухни и 3D-радио (через mod_ambient);
+--   2) массовка в баре и у костра (через mod_crowd);
+--   3) посты, штаб и патрули базы «Долга» (через mod_crowd).
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- 1. ЭМБИЕНТ И РАДИО БАРА
+-- ---------------------------------------------------------------------
+local AMBIENT_CFG = {
+    ambient_enabled = true,
+    ambient_mode    = "random", -- "random" или "loop"
+    ambient_files   = mod_ambient.numbered("ambient\\bar\\kitchen_", 5),
+    random_min_ms   = 8000,
+    random_max_ms   = 25000,
+    ambient_pos     = { 129.85, -3.17, 19.84 }, -- nil — из ушей игрока
+    ambient_volume  = 0.6,
+    fade_in_ms      = 1500,
+    fade_out_ms     = 2000,
+    start_info      = nil,
+
+    -- Зоны "внутри бара"
+    areas = {
+        { x1 = 110.0, x2 = 142.0, z1 = 9.0, z2 = 42.0, y1 = -8.0, y2 = -2.0 },
+    },
+
+    -- Радио в баре
+    radio_enabled     = true,
+    radio_pos         = { 130.30, -2.05, 19.12 },
+    radio_songs       = {
+        "ambient\\special\\duty_base_radio_1",
+        "ambient\\special\\duty_base_radio_2",
+        "ambient\\special\\marsh_radio_1",
+        "ambient\\special\\marsh_radio_2",
+        "ambient\\special\\radio_1",
+    },
+    radio_noise       = "ambient\\special\\radio_comm_1",
+    radio_start_noise = true,
+    radio_radius      = 15.0,
+    radio_volume      = 0.8,
+    radio_fade        = true,
+    radio_full_dist   = 3.0,
+    radio_start_info  = nil,
+}
+
+-- ---------------------------------------------------------------------
+-- 2. МАССОВКА В БАРЕ И У КОСТРА
+-- ---------------------------------------------------------------------
+local V_H2_STALKER = "characters_voice\\human_02\\stalker\\"
+local V_H3_DOLG    = "characters_voice\\human_03\\dolg\\"
+
+local BAR_CROWD_CFG = {
+    name               = "MY_CROWD",
+    info_spawned       = "my_bg_spawned",
+    pstor_ids          = "my_crowd_ids",
+    respawn            = false,
+    count              = 18,
+    mode               = "mixed",
+    looks_count        = 6,
+    update_ms          = 200,
+    shift_dist_sq      = 0.0225,
+    shift_y            = 0.6,
+    default_stand_anim = "wait",
+    yaw_sign           = 1,
+
+    dialogs = {
+        sit        = { "bg_sit_talk_1", "bg_sit_talk_2", "bg_sit_talk_3", "bg_sit_talk_4", "bg_sit_talk_5", "bg_sit_talk_6", "bg_sit_talk_7" },
+        stand      = { "bg_stand_talk_1", "bg_stand_talk_2", "bg_stand_talk_3", "bg_stand_talk_4", "bg_stand_talk_5", "bg_stand_talk_6", "bg_stand_talk_7" },
+        sit_no_ass = { "bg_sit_talk_1", "bg_sit_talk_2", "bg_sit_talk_3", "bg_sit_talk_4", "bg_sit_talk_5", "bg_sit_talk_6", "bg_sit_talk_7" },
+        sit_ass    = { "bg_sit_talk_1", "bg_sit_talk_2", "bg_sit_talk_3", "bg_sit_talk_4", "bg_sit_talk_5", "bg_sit_talk_6", "bg_sit_talk_7" },
+    },
+
+    voices = {
+        [1] = V_H2_STALKER, [2] = V_H2_STALKER, [3] = V_H2_STALKER,
+        [4] = V_H3_DOLG,    [5] = V_H3_DOLG,    [6] = V_H3_DOLG,
+    },
+
+    snd = {
+        intro  = "talk\\intros\\intro_joke_",
+        joke   = "talk\\jokes\\joke_",
+        laugh  = "reactions\\story\\laughter_",
+        nojoke = "reactions\\joke\\reaction_joke_",
+        idle   = "states\\idle\\idle_",
+    },
+    snd_max      = { idle = 60 },
+    snd_fallback = { intro = 4, joke = 12, laugh = 6, nojoke = 2, idle = 0 },
+
+    jokes = {
+        enabled      = true,
+        radius       = 12,
+        min_ms       = 40000,
+        max_ms       = 120000,
+        gap_ms       = 300,
+        react_ms     = 700,
+        laugh_chance = 0.8,
+        start_info   = nil,
+        max_scan     = 20,
+    },
+
+    mumble = {
+        enabled    = true,
+        radius     = 15,
+        min_ms     = 12000,
+        max_ms     = 40000,
+        volume     = 0.7,
+        only_table = false,
+    },
+
+    spots = {
+        -- === БАР: сидят (табуреты, диваны) ===
+        { x = 138.54, y = -5.96, z = 34.31, lvid = 9959, gvid = 1, yaw = 0, role = "sit", look = { 138.54, -5.89, 36.32 } },
+        { x = 135.55, y = -6.00, z = 36.94, lvid = 9369, gvid = 1, yaw = 0, role = "sit", look = { 135.55, -6.00, 38.29 } },
+        { x = 132.88, y = -5.97, z = 39.56, lvid = 8943, gvid = 1, yaw = 0, role = "sit", look = { 130.43, -5.97, 39.56 } },
+        { x = 122.17, y = -5.31, z = 13.24, lvid = 7250, gvid = 1, yaw = 0, role = "sit", look = { 122.17, -5.31, 11.72 } },
+        { x = 114.72, y = -5.31, z = 13.77, lvid = 6247, gvid = 1, yaw = 0, role = "sit", look = { 112.11, -5.31, 13.77 } },
+
+        -- === БАР: стоят ===
+        { x = 133.91, y = -4.82, z = 29.94, lvid = 9027,  gvid = 1, yaw = 180, role = "stand", table = true, look = { 136.00, -4.82, 29.94 } },
+        { x = 138.93, y = -4.85, z = 26.22, lvid = 9948,  gvid = 1, yaw = 90,  role = "stand", table = true, look = { 138.93, -4.85, 24.54 } },
+        { x = 138.13, y = -4.83, z = 24.54, lvid = 9786,  gvid = 1, yaw = 90,  role = "stand", table = true, look = { 138.13, -4.83, 26.54 } },
+        { x = 139.49, y = -4.83, z = 22.56, lvid = 10178, gvid = 1, yaw = -90, role = "stand", table = true, look = { 139.49, -4.83, 20.54 } },
+        { x = 134.98, y = -4.82, z = 19.35, lvid = 9231,  gvid = 1, yaw = 0,   role = "stand", table = true, look = { 132.84, -4.83, 19.35 } },
+        { x = 133.83, y = -4.82, z = 24.71, lvid = 9019,  gvid = 1, yaw = -90, role = "stand", table = true, look = { 133.83, -4.82, 26.71 } },
+
+        -- === УЛИЦА: ВОЗЛЕ КОСТРА ===
+        { x = 257.32, y = -0.01, z = 22.41, lvid = 39739, gvid = 3, yaw = 0, role = "sit_no_ass", table = true, look = { 256.91, 0.14, 20.76 } },
+        { x = 254.78, y = 0.03,  z = 21.13, lvid = 39121, gvid = 3, yaw = 0, role = "sit_no_ass", table = true, look = { 256.91, 0.14, 20.76 } },
+        { x = 259.39, y = -0.01, z = 17.50, lvid = 40214, gvid = 3, yaw = 0, role = "sit_no_ass", table = true, look = { 256.91, 0.14, 20.76 } },
+        { x = 259.57, y = -0.01, z = 20.00, lvid = 40218, gvid = 3, yaw = 0, role = "sit_ass",    table = true, look = { 256.91, 0.14, 20.76 } },
+        { x = 261.25, y = 0.08,  z = 17.95, lvid = 40534, gvid = 3, yaw = 0, role = "sit_ass",    table = true, look = { 256.91, 0.14, 20.76 } },
+        { x = 254.39, y = 0.03,  z = 19.76, lvid = 38949, gvid = 3, yaw = 0, role = "sit_ass",    table = true, look = { 256.91, 0.14, 20.76 } },
+        { x = 253.83, y = -0.01, z = 23.33, lvid = 38954, gvid = 3, yaw = 0, role = "sit_ass",    table = true, look = { 255.69, -0.01, 23.30 } },
+    },
+}
+
+-- ---------------------------------------------------------------------
+-- 3. БАЗА ГРУППИРОВКИ «ДОЛГ»
+-- ---------------------------------------------------------------------
+local DOLG_BASE_CFG = {
+    name               = "MY_DOLG_BASE",
+    info_spawned       = "my_dolg_base_spawned",
+    pstor_ids          = "my_dolg_base_ids",
+    respawn            = false,
+    count              = nil, -- спавнить все точки
+    mode               = "dolg_only",
+    looks_count        = 3,
+    update_ms          = 300,
+    shift_dist_sq      = 1.0,
+    shift_y            = 0.8,
+    default_stand_anim = "guard",
+    yaw_sign           = 1,
+
+    dialogs = {
+        guard      = { "bg_dolg_talk_1", "bg_dolg_talk_2", "bg_dolg_talk_3", "bg_dolg_talk_4" },
+        sit        = { "bg_dolg_talk_1", "bg_dolg_talk_2", "bg_dolg_talk_3", "bg_dolg_talk_4" },
+        sit_no_ass = { "bg_dolg_talk_1", "bg_dolg_talk_2", "bg_dolg_talk_3", "bg_dolg_talk_4" },
+        sit_ass    = { "bg_dolg_talk_1", "bg_dolg_talk_2", "bg_dolg_talk_3", "bg_dolg_talk_4" },
+    },
+
+    spots = {
+        -- 1. ЧАСОВЫЕ И ПОСТОВЫЕ (role = "guard")
+        { role = "guard", x = 178.89, y = 0.00, z = 106.64, lvid = 18876, gvid = 4, look = { 170.89, 0.00, 106.64 } },
+        { role = "guard", x = 181.24, y = 0.00, z = 102.66, lvid = 19069, gvid = 4, look = { 178.24, 0.00, 102.66 } },
+        { role = "guard", x = 182.77, y = 0.00, z = 108.02, lvid = 19231, gvid = 4, look = { 179.77, 0.00, 108.02 } },
+        { role = "guard", x = 183.46, y = 0.32, z = 92.09,  lvid = 19251, gvid = 4, look = { 179.46, 0.32, 92.09 } },
+        { role = "guard", x = 183.34, y = 0.33, z = 67.83,  lvid = 19249, gvid = 3, look = { 179.34, 0.33, 67.83 } },
+
+        -- 2. ШТАБ / КОМНАТА ОТДЫХА (role = "sit")
+        { role = "sit", x = 204.53, y = -0.01, z = 94.99,  lvid = 24441, gvid = 4, look = { 207.47, 0.00, 94.97 } },
+        { role = "sit", x = 204.48, y = -0.00, z = 84.97,  lvid = 24631, gvid = 4, look = { 202.55, 0.06, 83.33 } },
+        { role = "sit", x = 207.15, y = -0.05, z = 85.17,  lvid = 25031, gvid = 4, look = { 208.38, 0.09, 83.82 } },
+        { role = "sit", x = 209.67, y = 0.43,  z = 63.30,  lvid = 26051, gvid = 3, look = { 209.63, 0.43, 68.28 } },
+        { role = "sit", x = 184.43, y = -0.00, z = 102.31, lvid = 19322, gvid = 4, look = { 187.46, -0.02, 101.71 } },
+
+        -- 3. ОТДЫХ У КОСТРА / НА ЛАВКЕ (role = "sit_no_ass" или "sit_ass")
+        { role = "sit_no_ass", x = 205.04, y = -0.01, z = 87.91,  lvid = 24635, gvid = 4, look = { 205.32, -0.00, 86.95 } },
+        { role = "sit_no_ass", x = 212.22, y = 0.09,  z = 85.40,  lvid = 26819, gvid = 3, look = { 210.70, -0.00, 85.55 } },
+        { role = "sit_no_ass", x = 195.69, y = 0.00,  z = 122.12, lvid = 21999, gvid = 4, look = { 197.29, 0.00, 122.06 } },
+        { role = "sit_no_ass", x = 200.44, y = -0.00, z = 122.14, lvid = 23198, gvid = 4, look = { 199.22, -0.00, 122.07 } },
+
+        { role = "sit_ass",    x = 196.62, y = -0.00, z = 120.10, lvid = 22223, gvid = 4, look = { 197.60, -0.00, 121.27 } },
+        { role = "sit_ass",    x = 214.87, y = 0.43,  z = 96.13,  lvid = 27802, gvid = 4, look = { 213.53, 0.13, 94.59 } },
+        { role = "sit_ass",    x = 215.22, y = 0.26,  z = 103.23, lvid = 27806, gvid = 4, look = { 213.13, 0.14, 102.57 } },
+        { role = "sit_ass",    x = 186.44, y = -0.00, z = 110.63, lvid = 19579, gvid = 4, look = { 186.45, -0.00, 108.73 } },
+
+        -- ВХОД НА РОСТОК
+        { role = "guard", x = 227.78, y = -0.01, z = -16.37, lvid = 32024, gvid = 3, look = { 226.32, -0.01, -21.04 } },
+        { role = "guard", x = 221.81, y = -0.01, z = -16.44, lvid = 29728, gvid = 3, look = { 223.62, -0.01, -23.04 } },
+        { role = "guard", x = 224.76, y = -0.01, z = -13.21, lvid = 30842, gvid = 3, look = { 224.57, -0.01, -22.24 } },
+        { role = "guard", x = 220.05, y = -0.01, z = -0.09,  lvid = 29031, gvid = 3, look = { 226.78, -0.01, -1.06 } },
+
+        { role = "sit", x = 226.32, y = -0.01, z = -7.12, lvid = 31432, gvid = 3, look = { 228.73, -0.01, -7.86 } },
+        { role = "sit", x = 230.35, y = -0.01, z = -1.64, lvid = 32902, gvid = 3, look = { 232.51, -0.01, -1.63 } },
+
+        { role = "sit_no_ass", x = 228.50, y = -0.01, z = 0.31, lvid = 32304, gvid = 3, look = { 228.54, -0.01, -0.91 } },
+
+        -- ВЫХОД ИЗ РОСТОК
+        { role = "guard", x = 76.60, y = -0.00, z = 137.43, lvid = 3575, gvid = 8, look = { 74.78, -0.00, 138.28 } },
+        { role = "guard", x = 75.38, y = -0.00, z = 142.65, lvid = 3556, gvid = 8, look = { 74.02, -0.00, 141.88 } },
+        { role = "guard", x = 75.85, y = -0.00, z = 147.33, lvid = 3559, gvid = 8, look = { 75.66, -0.00, 146.29 } },
+        { role = "guard", x = 78.26, y = -0.00, z = 139.77, lvid = 3675, gvid = 8, look = { 75.22, -0.00, 139.81 } },
+
+        { role = "sit_ass",    x = 83.33, y = -0.00, z = 147.53, lvid = 3812, gvid = 8, look = { 81.10, -0.00, 147.46 } },
+        { role = "sit_no_ass", x = 81.10, y = -0.00, z = 147.46, lvid = 3765, gvid = 8, look = { 83.33, -0.00, 147.53 } },
+    },
+}
+
+-- ---------------------------------------------------------------------
+-- 4. ИНИЦИАЛИЗАЦИЯ И ОБНОВЛЕНИЕ
+-- ---------------------------------------------------------------------
+local ambient_inst   = nil
+local bar_crowd_inst = nil
+local dolg_base_inst = nil
+local err_next       = {}
+
+local function ensure_init()
+    if not ambient_inst   and mod_ambient then ambient_inst   = mod_ambient.create(AMBIENT_CFG) end
+    if not bar_crowd_inst and mod_crowd   then bar_crowd_inst = mod_crowd.create(BAR_CROWD_CFG) end
+    if not dolg_base_inst and mod_crowd   then dolg_base_inst = mod_crowd.create(DOLG_BASE_CFG) end
+end
+
+local function safe_call(tag, fn)
+    if not fn then return end
+    local ok, err = pcall(fn)
+    if not ok and time_global() > (err_next[tag] or 0) then
+        err_next[tag] = time_global() + 5000
+        mod_utils.dbg("%s ERROR: %s", tag, tostring(err))
+    end
+end
+
+function update()
+    if db.actor == nil then return end
+    ensure_init()
+    safe_call("BAR_AMBIENT", ambient_inst   and ambient_inst.update)
+    safe_call("BAR_CROWD",   bar_crowd_inst and bar_crowd_inst.update)
+    safe_call("DOLG_BASE",   dolg_base_inst and dolg_base_inst.update)
+end

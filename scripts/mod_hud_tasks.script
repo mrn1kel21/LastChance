@@ -1,0 +1,358 @@
+-- =====================================================================
+-- mod_hud_tasks.script
+-- Отображение активного сюжетного и активного побочного задания на HUD
+-- под миникартой (скрывается при удержании Tab, в меню, ПДА и диалогах).
+-- =====================================================================
+
+local dbg = mod_utils and mod_utils.dbg or function() end
+
+local CFG = {
+    xml_file    = "ui_hud_tasks.xml",
+
+    -- Положение под миникартой (виртуальные координаты 1024x768)
+    x           = 7,
+    y           = 235,
+    panel_w     = 320,
+    row_h       = 38,
+    row_gap     = 4,
+
+    -- Размер иконок берётся из ui_hud_tasks.xml (width/height),
+    -- здесь задаётся только зазор от иконки до текста
+    icon_gap    = 8,
+
+    -- Кастомные иконки (gamedata\textures\ui\<имя>.dds)
+    icon_story  = "ui\\ui_hud_task_story",
+    icon_side   = "ui\\ui_hud_task_side",
+    icon_shared = "ui\\ui_hud_task",
+
+    -- Частота проверки активных квестов в ПДА, мс
+    poll_ms     = 150,
+}
+
+local ui            = nil
+local is_rendered   = false
+local force_refresh = true
+local next_scan_t   = 0
+local last_err_t    = 0
+
+local cached_story  = nil
+local cached_side   = nil
+local tex_cache     = {}
+
+local function texture_exists(path)
+    if tex_cache[path] ~= nil then
+        return tex_cache[path]
+    end
+    local ok, r = pcall(function() return getFS():exist("$game_textures$", path .. ".dds") end)
+    local exists = ok and r ~= nil and r ~= false
+    tex_cache[path] = exists
+    return exists
+end
+
+local function get_widescreen_scale_x()
+    local ok, dw, dh = pcall(function()
+        local d = device()
+        return d and d.width or 0, d and d.height or 0
+    end)
+    if ok and dw and dh and dw > 0 and dh > 0 then
+        local aspect = dw / dh
+        if aspect > 1.35 then
+            local sx = (4.0 / 3.0) / aspect
+            if sx < 0.5 then sx = 0.5 end
+            if sx > 1.0 then sx = 1.0 end
+            return sx
+        end
+    end
+    return 1.0
+end
+
+local function set_ctrl_text(ctrl, txt)
+    if not ctrl then return end
+    if not pcall(function() ctrl:SetText(txt) end) then
+        pcall(function() ctrl:TextControl():SetText(txt) end)
+    end
+end
+
+local function set_tex_color(ctrl, argb)
+    if not ctrl or not argb then return end
+    if ctrl.SetTextureColor then
+        pcall(function() ctrl:SetTextureColor(argb) end)
+    elseif ctrl.SetColor then
+        pcall(function() ctrl:SetColor(argb) end)
+    end
+end
+
+local function resolve_icon(kind, fallback_icon)
+    local primary = (kind == "story") and CFG.icon_story or CFG.icon_side
+    if texture_exists(primary) then
+        return primary, GetARGB(255, 255, 255, 255)
+    end
+    if texture_exists(CFG.icon_shared) then
+        local tint = (kind == "story")
+            and GetARGB(255, 255, 220, 130)
+            or  GetARGB(255, 220, 232, 242)
+        return CFG.icon_shared, tint
+    end
+    local def = (fallback_icon and fallback_icon ~= "")
+        and fallback_icon
+        or ((kind == "story") and "ui_iconsTotal_storyline" or "ui_iconsTotal_grouping")
+    return def, GetARGB(255, 255, 255, 255)
+end
+
+-- Получаем 1 активное сюжетное и 1 активное побочное задание из ПДА
+local function find_active_tasks()
+    local story_task = nil
+    local side_task  = nil
+
+    local tm = task_manager and task_manager.get_task_manager and task_manager.get_task_manager()
+    if not tm or not tm.task_info or not db.actor then
+        return nil, nil
+    end
+
+    for id, info in pairs(tm.task_info) do
+        if info and info.status == "selected" then
+            local t = db.actor:get_task(id, true)
+            if t and db.actor:is_active_task(t) then
+                local raw_title = info.current_title
+                if not raw_title or raw_title == "" or raw_title == "nil" or raw_title == "TITLE_DOESNT_EXIST" then
+                    raw_title = t:get_title()
+                end
+                if raw_title and raw_title ~= "" and raw_title ~= "nil" and raw_title ~= "TITLE_DOESNT_EXIST" then
+                    local entry = {
+                        id    = id,
+                        title = game.translate_string(raw_title),
+                        icon  = info.icon or t:get_icon_name(),
+                    }
+                    if info.storyline then
+                        story_task = entry
+                    else
+                        side_task = entry
+                    end
+                    if story_task and side_task then
+                        break
+                    end
+                end
+            end
+        end
+    end
+
+    return story_task, side_task
+end
+
+-- Проверяем, зажат ли Tab (стандартный оверлей заданий по центру экрана)
+local function is_tab_held(hud)
+    if hud:GetCustomStatic("main_task") ~= nil or hud:GetCustomStatic("secondary_task") ~= nil then
+        return true
+    end
+    if type(key_state) == "function" and DIK_keys and DIK_keys.DIK_TAB then
+        local ok, down = pcall(key_state, DIK_keys.DIK_TAB)
+        if ok and down then
+            return true
+        end
+    end
+    return false
+end
+
+local function should_show()
+    if db.actor == nil or not db.actor:alive() then return false end
+    if db.actor:is_talking() then return false end
+    if has_alife_info("anabiotic_in_process") then return false end
+    if level.name() == "bar" and ch1_intro and not has_alife_info("my_intro_done") then
+        return false
+    end
+    if level.main_input_receiver and level.main_input_receiver() ~= nil then
+        return false
+    end
+    if level.game_indicators_shown and not level.game_indicators_shown() then
+        return false
+    end
+
+    local hud = get_hud()
+    if not hud then return false end
+
+    if hud.TopInputReceiver then
+        local ok_top, top = pcall(function() return hud:TopInputReceiver() end)
+        if ok_top and top ~= nil then
+            return false
+        end
+    end
+
+    if is_tab_held(hud) then
+        return false
+    end
+
+    return true
+end
+
+local function hide_ui()
+    if ui and ui.root and is_rendered then
+        pcall(function() get_hud():RemoveDialogToRender(ui.root) end)
+        is_rendered = false
+    end
+end
+
+local function show_ui()
+    if ui and ui.root and not is_rendered then
+        pcall(function() get_hud():AddDialogToRender(ui.root) end)
+        is_rendered = true
+    end
+end
+
+local function init_row(xml, root, prefix)
+    local icon = xml:InitStatic("hud_tasks_root:" .. prefix .. "_icon", root)
+    local iw, ih = 22, 22
+    pcall(function()
+        local w = icon:GetWidth()
+        local h = icon:GetHeight()
+        if w and w > 0 then iw = w end
+        if h and h > 0 then ih = h end
+    end)
+
+    local row = {
+        icon     = icon,
+        icon_w   = iw,
+        icon_h   = ih,
+        shadow   = xml:InitTextWnd("hud_tasks_root:" .. prefix .. "_shadow", root),
+        title    = xml:InitTextWnd("hud_tasks_root:" .. prefix .. "_title", root),
+        visible  = nil,
+        y        = nil,
+        text     = nil,
+        tex_name = nil,
+    }
+
+    row.icon:SetStretchTexture(true)
+    pcall(function() row.shadow:SetTextComplexMode(true) end)
+    pcall(function() row.title:SetTextComplexMode(true) end)
+    return row
+end
+
+local function ensure_ui()
+    if ui then return true end
+    local ok, res = pcall(function()
+        local xml = CScriptXmlInit()
+        xml:ParseFile(CFG.xml_file)
+        local root = xml:InitStatic("hud_tasks_root", nil)
+        root:SetWndRect(Frect():set(0, 0, 1024, 768))
+        local story = init_row(xml, root, "story")
+        local side  = init_row(xml, root, "side")
+        return {
+            root       = root,
+            scale_x    = nil,
+            icon_col_w = math.max(story.icon_w, side.icon_w),
+            story      = story,
+            side       = side,
+        }
+    end)
+    if not ok then
+        if time_global() > last_err_t then
+            last_err_t = time_global() + 5000
+            dbg("MOD_HUD_TASKS INIT ERROR: %s", tostring(res))
+        end
+        return false
+    end
+    ui = res
+    return true
+end
+
+local function apply_row(row, kind, task_data, pos_y, scale_x, icon_col_w, force_geo)
+    if not task_data then
+        if row.visible ~= false then
+            row.icon:Show(false)
+            row.shadow:Show(false)
+            row.title:Show(false)
+            row.visible = false
+            row.y = nil
+        end
+        return
+    end
+
+    if force_geo or row.y ~= pos_y then
+        row.y = pos_y
+        local iw = row.icon_w * scale_x
+        local ih = row.icon_h
+        local ix = CFG.x + ((icon_col_w - row.icon_w) * 0.5) * scale_x
+        local iy = pos_y + (CFG.row_h - ih) * 0.5
+        local tx = CFG.x + (icon_col_w + CFG.icon_gap) * scale_x
+        local tw = (CFG.panel_w - icon_col_w - CFG.icon_gap) * scale_x
+        local ty = pos_y - 1
+        local th = CFG.row_h + 2
+
+        row.icon:SetWndRect(Frect():set(ix, iy, ix + iw, iy + ih))
+        row.shadow:SetWndRect(Frect():set(tx + 1 * scale_x, ty + 1, tx + 1 * scale_x + tw, ty + 1 + th))
+        row.title:SetWndRect(Frect():set(tx, ty, tx + tw, ty + th))
+    end
+
+    local tex_name, tex_col = resolve_icon(kind, task_data.icon)
+    if row.tex_name ~= tex_name then
+        row.tex_name = tex_name
+        row.icon:InitTexture(tex_name)
+        set_tex_color(row.icon, tex_col)
+    end
+
+    if row.text ~= task_data.title then
+        row.text = task_data.title
+        set_ctrl_text(row.shadow, task_data.title)
+        set_ctrl_text(row.title, task_data.title)
+    end
+
+    if row.visible ~= true then
+        row.icon:Show(true)
+        row.shadow:Show(true)
+        row.title:Show(true)
+        row.visible = true
+    end
+end
+
+function update()
+    if db.actor == nil then
+        hide_ui()
+        return
+    end
+
+    if not should_show() then
+        hide_ui()
+        force_refresh = true
+        return
+    end
+
+    local now = time_global()
+    if force_refresh or now >= next_scan_t then
+        next_scan_t = now + CFG.poll_ms
+        force_refresh = false
+        local ok, st, sd = pcall(find_active_tasks)
+        if ok then
+            cached_story = st
+            cached_side  = sd
+        end
+    end
+
+    if not cached_story and not cached_side then
+        hide_ui()
+        return
+    end
+
+    if not ensure_ui() then return end
+
+    local sx = get_widescreen_scale_x()
+    local force_geo = (ui.scale_x == nil or math.abs(ui.scale_x - sx) > 0.001)
+    ui.scale_x = sx
+
+    local cur_y = CFG.y
+    apply_row(ui.story, "story", cached_story, cur_y, sx, ui.icon_col_w, force_geo)
+    if cached_story then
+        cur_y = cur_y + CFG.row_h + CFG.row_gap
+    end
+    apply_row(ui.side, "side", cached_side, cur_y, sx, ui.icon_col_w, force_geo)
+
+    show_ui()
+end
+
+function on_destroy()
+    hide_ui()
+    ui            = nil
+    is_rendered   = false
+    force_refresh = true
+    next_scan_t   = 0
+    cached_story  = nil
+    cached_side   = nil
+end

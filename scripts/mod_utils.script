@@ -1,0 +1,371 @@
+-- =====================================================================
+-- mod_utils.script
+-- Общие утилиты мода: логи, рандом, поиск/удаление объектов, фиксация NPC,
+-- отключение боёвки и создание кругов поиска на карте ПДА.
+-- =====================================================================
+
+function dbg(fmt, ...)
+    local s = string.format(fmt, ...)
+    if log1 then pcall(log1, s) end
+    pcall(function() printf("%s", s) end)
+end
+
+local seeded = false
+function seed_once()
+    if seeded then return end
+    seeded = true
+    local ok = pcall(function() math.randomseed(os.time()) end)
+    if not ok then math.randomseed(time_global() + 12345) end
+    math.random(); math.random(); math.random()
+end
+
+function sound_exists(path)
+    local ok, r = pcall(function() return getFS():exist("$game_sounds$", path .. ".ogg") end)
+    if not ok then return nil end
+    return r ~= nil and r ~= false
+end
+
+function is_se_alive(se)
+    if not se then return false end
+    if type(se.alive) == "function" then
+        local ok, res = pcall(function() return se:alive() end)
+        if ok then return res == true or res == 1 end
+    end
+    return true
+end
+
+-- Поиск объекта по section_name (сначала по story_id, затем перебором)
+function find_by_section(section)
+    local sid = get_story_object_id(section)
+    if sid then
+        local se = alife():object(sid)
+        if se and se:section_name() == section then
+            return sid
+        end
+    end
+    for id = 0, 65534 do
+        local se = alife():object(id)
+        if se and se:section_name() == section then
+            return id
+        end
+    end
+    return nil
+end
+
+-- Поиск объекта по name (например, level_changer из all.spawn)
+function find_by_name(name)
+    local sid = get_story_object_id(name)
+    if sid then
+        local se = alife():object(sid)
+        if se and se:name() == name then
+            return sid
+        end
+    end
+    for id = 0, 65534 do
+        local se = alife():object(id)
+        if se and se:name() == name then
+            return id
+        end
+    end
+    return nil
+end
+
+function release_old(section)
+    local sid = get_story_object_id(section)
+    if sid then
+        local se = alife():object(sid)
+        if se then alife():release(se, true) end
+        return
+    end
+    for id = 0, 65534 do
+        local se = alife():object(id)
+        if se and se:section_name() == section then
+            alife():release(se, true)
+        end
+    end
+end
+
+function release_by_sections(sections)
+    local remaining = {}
+    local need_scan = false
+    for _, sect in ipairs(sections) do
+        local sid = get_story_object_id(sect)
+        if sid then
+            local se = alife():object(sid)
+            if se then alife():release(se, true) end
+        else
+            remaining[sect] = true
+            need_scan = true
+        end
+    end
+    if not need_scan then return end
+
+    for id = 0, 65534 do
+        local se = alife():object(id)
+        if se and remaining[se:section_name()] then
+            alife():release(se, true)
+        end
+    end
+end
+
+function release_world_item(pstor_key, expected_section)
+    if db.actor == nil then return end
+    local id = xr_logic.pstor_retrieve(db.actor, pstor_key, -1)
+    if id and id > 0 then
+        local se = alife():object(id)
+        if se and se:section_name() == expected_section and se.parent_id == 65535 then
+            alife():release(se, true)
+        end
+        xr_logic.pstor_store(db.actor, pstor_key, -1)
+    end
+end
+
+-- Направление и точка взгляда по таблице точки
+function get_dir_and_look(s, yaw_sign)
+    yaw_sign = yaw_sign or 1
+    local yaw = s.yaw or 0
+    local look_pos
+    local dir
+
+    if s.look then
+        local lx, ly, lz = s.look[1], s.look[2] or s.y, s.look[3]
+        look_pos = vector():set(lx, ly, lz)
+        local dx = lx - s.x
+        local dz = lz - s.z
+        local len = math.sqrt(dx * dx + dz * dz)
+        if len > 0.001 then
+            dir = vector():set(dx / len, 0, dz / len)
+            yaw = math.deg(math.atan2(dx, dz)) * yaw_sign
+        else
+            dir = vector():set(0, 0, 1)
+        end
+    else
+        local rad = math.rad(yaw * yaw_sign)
+        local dx = math.sin(rad)
+        local dz = math.cos(rad)
+        dir = vector():set(dx, 0, dz):normalize()
+        look_pos = vector():set(s.x + dx * 5, s.y, s.z + dz * 5)
+    end
+
+    return dir, look_pos, yaw
+end
+
+function is_sitting_role(role)
+    return role == "sit" or role == "sit_no_ass" or role == "sit_ass"
+end
+
+function get_remark_anim(o, st, fallback)
+    if not (st and st.remark and st.remark.anim) then
+        return fallback
+    end
+    local a = st.remark.anim
+    if type(a) == "table" then
+        return xr_logic.pick_section_from_condlist(db.actor, o, a) or fallback
+    elseif type(a) == "string" then
+        return a
+    end
+    return fallback
+end
+
+-- Фиксация статичного NPC из массовки/базы на точке и направлении взгляда
+function orient_npc(o, pos, dir, look_pos, fallback_anim, shift_dist_sq, shift_y)
+    local id = o:id()
+    local st = db.storage[id]
+    local anim = get_remark_anim(o, st, fallback_anim or "wait")
+
+    if st and st.remark then
+        st.remark.target_position = look_pos
+        st.remark.target_id = nil
+        st.remark.target_init = true
+    end
+
+    local cur = o:position()
+    local dx, dz = cur.x - pos.x, cur.z - pos.z
+    local max_d2 = shift_dist_sq or 0.0225
+    local max_dy = shift_y or 0.6
+    if (dx * dx + dz * dz) > max_d2 or math.abs(cur.y - pos.y) > max_dy then
+        o:set_npc_position(pos)
+    end
+    o:set_desired_direction(dir)
+
+    state_mgr.set_state(
+        o,
+        anim,
+        nil,
+        nil,
+        { look_position = look_pos },
+        { animation_position = pos, animation_direction = dir }
+    )
+
+    return (st and st.remark ~= nil)
+end
+
+-- Фиксация сюжетного NPC по параметрам из его remark-секции
+function anchor_story_npc(o, st, pos)
+    local anim = get_remark_anim(o, st, "wait")
+    local look_tbl = nil
+    local anim_extra = { animation_position = pos }
+
+    if st.remark then
+        if not st.remark.target_init and st.remark.target and st.remark.target ~= "nil" and xr_remark and xr_remark.init_target then
+            local tp, tid, tinit = xr_remark.init_target(o, st.remark.target)
+            st.remark.target_position = tp
+            st.remark.target_id = tid
+            st.remark.target_init = tinit
+        end
+
+        if st.remark.target_id then
+            look_tbl = { look_object = level.object_by_id(st.remark.target_id) }
+        elseif st.remark.target_position then
+            local tp = st.remark.target_position
+            look_tbl = { look_position = tp }
+            local dx, dz = tp.x - pos.x, tp.z - pos.z
+            local len = math.sqrt(dx * dx + dz * dz)
+            if len > 0.001 then
+                local dir = vector():set(dx / len, 0, dz / len)
+                o:set_desired_direction(dir)
+                anim_extra.animation_direction = dir
+            end
+        end
+    end
+
+    state_mgr.set_state(o, anim, nil, nil, look_tbl, anim_extra)
+end
+
+-- Отключение реакции на бой, опасность, лут и обиду для скриптовых NPC
+function disable_combat_and_danger(npc, flag_name)
+    local st = db.storage[npc:id()]
+    if not st then return false end
+    if flag_name and st[flag_name] then return true end
+    if flag_name then st[flag_name] = true end
+
+    st.overrides = st.overrides or {}
+    st.overrides.combat_ignore = {
+        condlist = xr_logic.parse_condlist(npc, "combat_ignore", "combat_ignore_cond", "true")
+    }
+    st.overrides.combat_ignore_keep_when_attacked = true
+
+    if st.danger then
+        st.danger.ignore_distance = 0
+        st.danger.ignore_distance_grenade = 0
+        st.danger.ignore_distance_corpse = 0
+        st.danger.ignore_distance_sound = 0
+        st.danger.ignore_distance_hit = 0
+    end
+    if st.gather_items then st.gather_items.gather_items_enabled = false end
+    if st.help_wounded then st.help_wounded.help_wounded_enabled = false end
+    if st.corpse_detection then st.corpse_detection.corpse_detection_enabled = false end
+
+    pcall(xr_abuse.disable_abuse, npc)
+    return true
+end
+
+-- ---------------------------------------------------------------------
+-- Реестр областей поиска (привязка кругов к CGameTask)
+-- ---------------------------------------------------------------------
+local LEGACY_AREA_KEYS = {
+    "my_medusa_area_id",
+    "my_duty_inv_area_id",
+    "my_vintar_raid_area_id",
+    "my_hangar_evid_area_id",
+    "my_roof_part_area_id",
+    "my_tower_det_area_id",
+    "my_tim_trial_area_id",
+    "my_tech_tools_area_id",
+}
+
+local search_area_set = nil
+local search_area_actor_id = nil
+
+local function save_search_area_reg()
+    if db.actor == nil or not search_area_set then return end
+    local list = {}
+    for id in pairs(search_area_set) do
+        list[#list + 1] = tostring(id)
+    end
+    xr_logic.pstor_store(db.actor, "my_search_area_reg", table.concat(list, ","))
+end
+
+local function ensure_search_area_set()
+    if db.actor == nil then return nil end
+    local aid = db.actor:id()
+    if search_area_set ~= nil and search_area_actor_id == aid then
+        return search_area_set
+    end
+    search_area_actor_id = aid
+    search_area_set = {}
+
+    local raw = xr_logic.pstor_retrieve(db.actor, "my_search_area_reg", "")
+    if type(raw) == "string" and raw ~= "" then
+        for num_str in string.gmatch(raw, "%d+") do
+            local id = tonumber(num_str)
+            if id and alife():object(id) then
+                search_area_set[id] = true
+            end
+        end
+    end
+    for _, key in ipairs(LEGACY_AREA_KEYS) do
+        local id = xr_logic.pstor_retrieve(db.actor, key, -1)
+        if id and id > 0 and alife():object(id) then
+            search_area_set[id] = true
+        end
+    end
+    return search_area_set
+end
+
+function is_search_area_id(target_id)
+    if not target_id or target_id <= 0 then return false end
+    local set = ensure_search_area_set()
+    return set ~= nil and set[target_id] == true
+end
+
+-- Создаёт невидимый якорь со смещением и регистрирует его как область поиска для задачи КПК
+function spawn_search_area(item_pos, lvid, gvid, pstor_key, spot, hint, min_off, max_off)
+    if db.actor ~= nil and pstor_key then
+        remove_search_area(pstor_key)
+    end
+    seed_once()
+    local angle = math.random() * 2 * math.pi
+    local dist  = min_off + math.random() * (max_off - min_off)
+    local area_pos = vector():set(
+        item_pos.x + math.cos(angle) * dist,
+        item_pos.y,
+        item_pos.z + math.sin(angle) * dist
+    )
+    local se = alife():create("space_restrictor", area_pos, lvid, gvid)
+    if se and db.actor then
+        if pstor_key then
+            xr_logic.pstor_store(db.actor, pstor_key, se.id)
+        end
+        local set = ensure_search_area_set()
+        if set then
+            set[se.id] = true
+            save_search_area_reg()
+        end
+    end
+end
+
+-- Удаляет якорь области поиска (безопасно после сохранения/загрузки)
+function remove_search_area(pstor_key, extra_spots)
+    if db.actor == nil then return end
+    local id = xr_logic.pstor_retrieve(db.actor, pstor_key, -1)
+    if id and id > 0 then
+        level.map_remove_object_spot(id, "my_search_area_secondary")
+        level.map_remove_object_spot(id, "my_search_area_story")
+        if extra_spots then
+            for _, sp in ipairs(extra_spots) do
+                level.map_remove_object_spot(id, sp)
+            end
+        end
+        local set = ensure_search_area_set()
+        if set and set[id] then
+            set[id] = nil
+            save_search_area_reg()
+        end
+        local se = alife():object(id)
+        if se then
+            alife():release(se, true)
+        end
+        xr_logic.pstor_store(db.actor, pstor_key, -1)
+    end
+end

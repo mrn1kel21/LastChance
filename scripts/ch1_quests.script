@@ -1,0 +1,1510 @@
+-- =====================================================================
+-- ch1_quests.script
+-- Сюжет Главы 1 (Бар): нелинейные ветки, эскорт, расследование,
+-- таймер крафта, кости "21", прорыв у ворот.
+-- =====================================================================
+
+local dbg                 = mod_utils.dbg
+local is_se_alive         = mod_utils.is_se_alive
+local find_by_section     = mod_utils.find_by_section
+local release_by_sections = mod_utils.release_by_sections
+local release_world_item  = mod_utils.release_world_item
+local spawn_search_area   = mod_utils.spawn_search_area
+
+-- ---------------------------------------------------------------------
+-- 1. КООРДИНАТЫ И КОНСТАНТЫ
+-- ---------------------------------------------------------------------
+local ART      = "af_medusa"
+local TASK_ART = "my_task_art_medusa"
+
+-- Артефакт и инструменты на юге
+local MEDUSA_POS = { x = 269.31, y = 3.66,  z = -130.60, lvid = 41789, gvid = 6 }
+local TOOLS_POS  = { x = 212.46, y = -1.18, z = -22.39,  lvid = 27010, gvid = 3 }
+
+-- Аварийный схрон Винтаря (совместный рейд) — поляна у южных костров
+local VINTAR_STASH_POS = { x = 236.50, y = 0.50, z = 24.31,   lvid = 34558, gvid = 3 }
+-- Ящик снабжения по поручению Верещагина (крыша у поста)
+local DUTY_STASH_POS   = { x = 210.47, y = 4.93, z = -1.01,   lvid = 29030, gvid = 3 }
+-- Улика по расследованию в Баре — у двустворчатого шкафа в ангаре
+local HANGAR_EVID_POS  = { x = 149.08, y = 0.10, z = 83.45,   lvid = 13302, gvid = 4 }
+-- Деталь на крыше ангара (лестницы clmbl#0/#1)
+local ROOF_PART_POS    = { x = 147.58, y = 6.70, z = 104.54,  lvid = 12029, gvid = 4 }
+-- Детектор Валета на сторожевой вышке (лестницы clmbl#15/#16)
+local TOWER_DET_POS    = { x = 76.59,  y = 8.13, z = 135.95,  lvid = 3473,  gvid = 8 }
+-- Точка испытания Тима (стая собак у северо-западного костра, синхронно с my_tim_trial_home)
+local TIM_TRIAL_POS    = { x = 98.57,  y = 0.56, z = 93.16,   lvid = 4675,  gvid = 2 }
+local TIM_TRIAL_VEC    = vector():set(TIM_TRIAL_POS.x, TIM_TRIAL_POS.y, TIM_TRIAL_POS.z)
+local BAR_COUNTER_VEC  = vector():set(132.77, -4.83, 20.52)
+
+-- Точки сбора у Северных ворот
+local GATE_SPOTS = {
+    vintar = { x = 57.19, y = -0.42, z = 185.68, lvid = 2204, gvid = 8 },
+    poltos = { x = 55.62, y = -0.40, z = 184.11, lvid = 1870, gvid = 8 },
+    tim    = { x = 59.03, y = -0.41, z = 185.13, lvid = 2438, gvid = 8 },
+}
+
+-- Переход Бар -> Рыжий лес
+local RF_CHANGER_SID   = "bar_to_red_forest"
+local RF_LC_POS        = { x = 56.35, y = -0.21, z = 210.27 }
+local RF_BARRIER_DIST  = 7.5
+local RF_PUSHBACK_DIST = 9.5
+
+-- Таймер сборки шлема у Техника (3 часа = 10800 игровых секунд)
+local TECH_CRAFT_GAME_SEC = 10800
+
+-- ---------------------------------------------------------------------
+-- 2. ХЕЛПЕРЫ: РЕПУТАЦИЯ, ДЕНЬГИ, СПАВН, PSTOR-СЕРИАЛИЗАЦИЯ
+-- ---------------------------------------------------------------------
+local function safe_lvid(pos, fallback_lvid)
+    local lv = nil
+    pcall(function() lv = level.vertex_id(pos) end)
+    if lv and lv < 4294967295 then
+        return lv
+    end
+    return fallback_lvid
+end
+
+local function give_task_once(task_id)
+    local tm = task_manager and task_manager.get_task_manager()
+    if not tm then return end
+    if tm.task_info and tm.task_info[task_id] then return end
+    tm:give_task(task_id)
+end
+
+local function save_id_list(pstor_key, ids)
+    if not db.actor then return end
+    local s = {}
+    for _, id in ipairs(ids or {}) do
+        s[#s + 1] = tostring(id)
+    end
+    xr_logic.pstor_store(db.actor, pstor_key, table.concat(s, ","))
+end
+
+local function load_id_list(pstor_key)
+    local res = {}
+    if not db.actor then return res end
+    local raw = xr_logic.pstor_retrieve(db.actor, pstor_key, "")
+    if type(raw) ~= "string" or raw == "" then return res end
+    for num_str in string.gmatch(raw, "%d+") do
+        local id = tonumber(num_str)
+        if id then res[#res + 1] = id end
+    end
+    return res
+end
+
+local function release_world_section(sect)
+    for id = 0, 65534 do
+        local se = alife():object(id)
+        if se and se:section_name() == sect then
+            alife():release(se, true)
+        end
+    end
+end
+
+local function remove_actor_item_all(first_speaker, second_speaker, sect)
+    if not db.actor then return end
+    local count = 0
+    db.actor:iterate_inventory(function(_, item)
+        if item:section() == sect then
+            count = count + 1
+        end
+    end, db.actor)
+    if count > 0 then
+        if first_speaker and second_speaker then
+            dialogs.relocate_item_section_from_actor(first_speaker, second_speaker, sect, count)
+        else
+            local to_del = {}
+            db.actor:iterate_inventory(function(_, item)
+                if item:section() == sect then
+                    to_del[#to_del + 1] = item:id()
+                end
+            end, db.actor)
+            for _, iid in ipairs(to_del) do
+                local se = alife():object(iid)
+                if se then alife():release(se, true) end
+            end
+        end
+    end
+end
+
+local function add_rep(key, delta)
+    if not db.actor then return end
+    local cur = xr_logic.pstor_retrieve(db.actor, key, 0)
+    xr_logic.pstor_store(db.actor, key, cur + delta)
+end
+
+function get_rep_dolg()
+    if not db.actor then return 0 end
+    return xr_logic.pstor_retrieve(db.actor, "my_rep_dolg", 0)
+end
+
+function get_rep_free()
+    if not db.actor then return 0 end
+    return xr_logic.pstor_retrieve(db.actor, "my_rep_free", 0)
+end
+
+local function has_money(amount)
+    return db.actor ~= nil and db.actor:money() >= amount
+end
+
+local function pay_money(first_speaker, second_speaker, amount)
+    if not has_money(amount) then return false end
+    dialogs.relocate_money_from_actor(first_speaker, second_speaker, amount)
+    return true
+end
+
+function has_money_150(a, b)  return has_money(150)  end
+function has_money_400(a, b)  return has_money(400)  end
+function has_money_500(a, b)  return has_money(500)  end
+function has_money_800(a, b)  return has_money(800)  end
+function has_money_1500(a, b) return has_money(1500) end
+function has_money_2500(a, b) return has_money(2500) end
+function has_money_3000(a, b) return has_money(3000) end
+function has_money_3500(a, b) return has_money(3500) end
+function has_money_4000(a, b) return has_money(4000) end
+
+function not_has_money_500(a, b) return not has_money(500) end
+function has_money_1000(a, b)    return has_money(1000) end
+
+function has_money_tech_part(a, b)
+    local price = has_alife_info("my_duty_investigation_done") and 500 or 800
+    return has_money(price)
+end
+
+function can_buy_tech_part()
+    return (not has_vintar_bolt_part()) and has_money_tech_part()
+end
+
+-- Спавним с mob_home только если путь существует И находится в пределах 15 м от точки спавна
+local function spawn_mob_safe(section_home, section_free, path_name, pos, lvid, gvid)
+    local use_sect = section_free
+    local v = vector():set(pos.x, pos.y, pos.z)
+    if path_name and section_home then
+        local ok_path, near = pcall(function()
+            if not level.patrol_path_exists(path_name) then return false end
+            local p0 = patrol(path_name):point(0)
+            return p0 and p0:distance_to(v) <= 15.0
+        end)
+        if ok_path and near then
+            use_sect = section_home
+        end
+    end
+    local se = alife():create(use_sect, v, safe_lvid(v, lvid), gvid)
+    return se and se.id or nil
+end
+
+local function send_pda(text, time_ms)
+    if not db.actor then return end
+    pcall(news_manager.send_tip, db.actor, text, nil, nil, time_ms or 6000)
+end
+
+-- ---------------------------------------------------------------------
+-- 3. ПОСТОЯННЫЕ ЯЩИКИ И РЮКЗАКИ НА ЛОКАЦИИ
+-- ---------------------------------------------------------------------
+local PERMANENT_STASHES = {
+    vintar = { section = "my_bar_stash_vintar", pos = VINTAR_STASH_POS, yaw = 0 },
+    hangar = { section = "my_bar_stash_hangar", pos = HANGAR_EVID_POS,  yaw = 0 },
+    roof   = { section = "my_bar_stash_roof",   pos = ROOF_PART_POS,    yaw = 0 },
+    tower  = { section = "my_bar_stash_tower",  pos = TOWER_DET_POS,    yaw = 0 },
+    duty   = { section = "my_bar_stash_duty",   pos = DUTY_STASH_POS,   yaw = 0 },
+}
+
+local function get_or_create_stash(key)
+    local cfg = PERMANENT_STASHES[key]
+    if not cfg then return nil end
+
+    local id = find_by_section(cfg.section)
+    if id then
+        local se = alife():object(id)
+        if se then return se end
+    end
+
+    local p = cfg.pos
+    local pos = vector():set(p.x, p.y, p.z)
+    local se = alife():create(cfg.section, pos, safe_lvid(pos, p.lvid), p.gvid)
+    if se and cfg.yaw and cfg.yaw ~= 0 then
+        se.angle = vector():set(0, math.rad(cfg.yaw), 0)
+    end
+    return se
+end
+
+local function ensure_permanent_stashes()
+    if db.actor == nil then return end
+    if has_alife_info("my_bar_stashes_inited") then return end
+    db.actor:give_info_portion("my_bar_stashes_inited")
+
+    for key in pairs(PERMANENT_STASHES) do
+        get_or_create_stash(key)
+    end
+end
+
+-- ---------------------------------------------------------------------
+-- 4. УПРАВЛЕНИЕ ПЕРЕХОДОМ В РЫЖИЙ ЛЕС (ФИКС СБРОСА ПРИ ЗАГРУЗКЕ)
+-- ---------------------------------------------------------------------
+local rf_lc_id      = nil
+local rf_lc_scanned = false
+local next_lc_sync  = 0
+local next_lc_tip   = 0
+local lc_synced_ok  = false
+
+local function find_rf_changer_id()
+    if rf_lc_id then
+        local se = alife():object(rf_lc_id)
+        if se and se:name() == RF_CHANGER_SID then
+            return rf_lc_id
+        end
+        rf_lc_id = nil
+    end
+    local sid = get_story_object_id(RF_CHANGER_SID)
+    if sid then
+        rf_lc_id = sid
+        return sid
+    end
+    if not rf_lc_scanned then
+        rf_lc_scanned = true
+        for id = 0, 65534 do
+            local se = alife():object(id)
+            if se and se:name() == RF_CHANGER_SID then
+                rf_lc_id = id
+                return id
+            end
+        end
+    end
+    return nil
+end
+
+function set_red_forest_transition(enabled)
+    local id = find_rf_changer_id()
+    if not id then return false end
+    local lc = level.object_by_id(id)
+    if lc then
+        pcall(function() lc:enable_level_changer(enabled == true) end)
+        return true
+    end
+    return false
+end
+
+function sync_level_changers()
+    if db.actor == nil then return end
+    local is_done = has_alife_info("my_chapter1_complete")
+    local now = time_global()
+
+    if not is_done then
+        local ap = db.actor:position()
+        local dx = ap.x - RF_LC_POS.x
+        local dz = ap.z - RF_LC_POS.z
+        if (dx * dx + dz * dz) < (RF_BARRIER_DIST * RF_BARRIER_DIST) and math.abs(ap.y - RF_LC_POS.y) < 5.0 then
+            local len = math.sqrt(dx * dx + dz * dz)
+            local dir_x, dir_z
+            if len < 0.01 or ap.z >= RF_LC_POS.z - 1.5 then
+                dir_x, dir_z = 0, -1
+            else
+                dir_x, dir_z = dx / len, dz / len
+            end
+            db.actor:set_actor_position(vector():set(
+                RF_LC_POS.x + dir_x * RF_PUSHBACK_DIST,
+                ap.y,
+                RF_LC_POS.z + dir_z * RF_PUSHBACK_DIST
+            ))
+            if now >= next_lc_tip then
+                next_lc_tip = now + 3000
+                send_pda("Карантин Долга: проход в Рыжий лес перекрыт до полной готовности отряда.", 4000)
+            end
+        end
+    end
+
+    if lc_synced_ok and is_done then return end
+    if now < next_lc_sync then return end
+    next_lc_sync = now + (is_done and 250 or 1000)
+
+    if set_red_forest_transition(is_done) and is_done then
+        lc_synced_ok = true
+    end
+end
+
+function remove_search_area(pstor_key)
+    mod_utils.remove_search_area(pstor_key)
+end
+
+-- Опережающие объявления эскорта (нужны в on_item_take)
+local drive_escort
+local VINTAR_ESCORT
+
+-- ---------------------------------------------------------------------
+-- 5. ОТСЛЕЖИВАНИЕ ПОДБОРА КВЕСТОВЫХ ПРЕДМЕТОВ
+-- ---------------------------------------------------------------------
+function on_item_take(obj)
+    if not obj or not db.actor then return end
+    local sect = obj:section()
+    local id = obj:id()
+
+    if sect == ART then
+        local quest_art_id = xr_logic.pstor_retrieve(db.actor, "my_medusa_item_id", -1)
+        if quest_art_id < 0 or id == quest_art_id or obj:position():distance_to(vector():set(MEDUSA_POS.x, MEDUSA_POS.y, MEDUSA_POS.z)) < 35 then
+            remove_search_area("my_medusa_area_id")
+            xr_logic.pstor_store(db.actor, "my_medusa_item_id", -1)
+        end
+    elseif sect == "toolkit_2" then
+        remove_search_area("my_tech_tools_area_id")
+    elseif sect == "my_bar_evidence_note" then
+        remove_search_area("my_hangar_evid_area_id")
+        if not has_alife_info("my_vintar_debt_paid") and not has_alife_info("my_vintar_invest_evidence") then
+            db.actor:give_info_portion("my_vintar_invest_evidence")
+            send_pda("Складская накладная найдена. Пора показать эти бумаги Бороде.", 6500)
+        end
+    elseif sect == "my_vintar_debt_paper" then
+        if not has_alife_info("my_vintar_raid_looted") then
+            db.actor:give_info_portion("my_vintar_raid_looted")
+            if drive_escort and VINTAR_ESCORT then
+                pcall(drive_escort, VINTAR_ESCORT)
+            end
+        end
+    elseif sect == "my_vintar_bolt_part" then
+        remove_search_area("my_roof_part_area_id")
+    elseif sect == "my_valet_detector_broken" then
+        remove_search_area("my_tower_det_area_id")
+        if not has_alife_info("my_poltos_ready") and not has_alife_info("my_valet_detector_broken_got") then
+            db.actor:give_info_portion("my_valet_detector_broken_got")
+            spawn_tower_ambush()
+        end
+    elseif sect == "my_duty_supplies_pack" then
+        remove_search_area("my_duty_inv_area_id")
+        if not has_alife_info("my_route_shadow")
+           and not has_alife_info("my_duty_investigation_done")
+           and not has_alife_info("my_duty_supplies_found")
+        then
+            db.actor:give_info_portion("my_duty_supplies_found")
+        end
+    elseif sect == "my_shadow_map_note" then
+        send_pda("Получена схема обходной тропы через западный овраг.", 5000)
+    end
+end
+
+-- ---------------------------------------------------------------------
+-- 6. ЗАВЯЗКА: БОРОДА, ВЕРЕЩАГИН И ВЫБОР ПУТИ
+-- ---------------------------------------------------------------------
+function give_boroda_talk_task()
+    give_task_once("my_task_talk_boroda")
+end
+
+function give_vereshagin_task()
+    give_task_once("my_task_meet_vereshagin")
+end
+
+function give_vereshagin_advance(first_speaker, second_speaker)
+    dialogs.relocate_money_to_actor(first_speaker, second_speaker, 2500)
+    dialogs.relocate_item_section_to_actor(first_speaker, second_speaker, "my_duty_pass", 1)
+end
+
+-- Выбор пути Долга (поручение Верещагина)
+function start_duty_investigation(first_speaker, second_speaker)
+    if db.actor == nil then return end
+    if not has_alife_info("my_route_duty") then
+        db.actor:give_info_portion("my_route_duty")
+    end
+    if not has_alife_info("my_duty_stash_spawned") then
+        db.actor:give_info_portion("my_duty_stash_spawned")
+        local se = get_or_create_stash("duty")
+        if se then
+            alife():create("my_duty_supplies_pack", se.position, se.m_level_vertex_id, se.m_game_vertex_id, se.id)
+            alife():create("bandage",               se.position, se.m_level_vertex_id, se.m_game_vertex_id, se.id)
+            alife():create("ammo_5.45x39_fmj",      se.position, se.m_level_vertex_id, se.m_game_vertex_id, se.id)
+            spawn_search_area(DUTY_STASH_POS, DUTY_STASH_POS.lvid, DUTY_STASH_POS.gvid,
+                "my_duty_inv_area_id", "my_search_area_secondary", "my_task_duty_investigation_text", 6, 12)
+        end
+        for i = 1, 2 do
+            local mp = { x = 207.0 + (i - 1) * 4.5, y = 0.0, z = -11.0 }
+            spawn_mob_safe(nil, "my_mob_dog_free", nil, mp, 27010, DUTY_STASH_POS.gvid)
+        end
+    end
+    give_task_once("my_task_duty_investigation")
+end
+
+function has_duty_supplies()
+    return db.actor ~= nil and db.actor:object("my_duty_supplies_pack") ~= nil
+end
+
+function not_has_duty_supplies()
+    return not has_duty_supplies()
+end
+
+function finish_duty_investigation(first_speaker, second_speaker)
+    if not has_duty_supplies() then return end
+    remove_search_area("my_duty_inv_area_id")
+    remove_actor_item_all(first_speaker, second_speaker, "my_duty_supplies_pack")
+    dialogs.relocate_money_to_actor(first_speaker, second_speaker, 3500)
+    dialogs.relocate_item_section_to_actor(first_speaker, second_speaker, "medkit_army", 1)
+    dialogs.relocate_item_section_to_actor(first_speaker, second_speaker, "drug_psy_blockade", 1)
+    add_rep("my_rep_dolg", 2)
+    db.actor:give_info_portion("my_duty_investigation_done")
+end
+
+-- Выбор Теневого пути (через Бороду и Валета)
+function choose_shadow_route(first_speaker, second_speaker)
+    if db.actor == nil then return end
+    if not has_alife_info("my_route_shadow") then
+        db.actor:give_info_portion("my_route_shadow")
+    end
+    remove_search_area("my_duty_inv_area_id")
+    remove_actor_item_all(nil, nil, "my_duty_supplies_pack")
+    if has_alife_info("my_duty_stash_spawned") then
+        release_world_section("my_duty_supplies_pack")
+    end
+    add_rep("my_rep_free", 2)
+    dialogs.relocate_item_section_to_actor(first_speaker, second_speaker, "my_shadow_map_note", 1)
+    send_pda("Договорились с Бородой в обход «Долга». Майор этого не оценит, но в баре теперь будут свои условия.", 7000)
+end
+
+function pistrun_hush_reward(first_speaker, second_speaker)
+    dialogs.relocate_money_to_actor(first_speaker, second_speaker, 600)
+    dialogs.relocate_item_section_to_actor(first_speaker, second_speaker, "ammo_5.45x39_fmj", 1)
+end
+
+-- ---------------------------------------------------------------------
+-- 7. ВИНТАРЬ: ЭСКОРТ-РЕЙД, РАССЛЕДОВАНИЕ, ТОКАРЬ И КРЫША
+-- ---------------------------------------------------------------------
+local escort_state = {
+    vintar = { mob_ids = nil, loot_hint = false },
+    tim    = { mob_ids = nil },
+}
+
+local VINTAR_HOME = { x = 256.60, y = -0.01, z = 18.06 }
+local TIM_HOME    = { x = 255.10, y = -0.01, z = 17.75 }
+
+function is_npc_escorting(section)
+    if section == "my_npc_vintar" then
+        return has_alife_info("my_vintar_raid_active") and not has_alife_info("my_vintar_returned")
+    elseif section == "my_npc_tim" then
+        return has_alife_info("my_tim_trial_active") and not has_alife_info("my_tim_returned")
+    end
+    return false
+end
+
+function give_vintar_task()
+    give_task_once("my_task_recruit_vintar")
+end
+
+function give_vintar_subtasks()
+    give_task_once("my_task_vintar_debt")
+    give_task_once("my_task_vintar_kit")
+end
+
+function vintar_not_ready_yet()
+    return not (has_alife_info("my_vintar_debt_paid") and has_alife_info("my_tech_kit_given"))
+end
+
+local function cleanup_vintar_raid()
+    if db.actor == nil then return end
+    if not has_alife_info("my_vintar_raid_active") then return end
+
+    remove_search_area("my_vintar_raid_area_id")
+    if not has_alife_info("my_vintar_raid_done") then
+        db.actor:give_info_portion("my_vintar_raid_done")
+    end
+    if not has_alife_info("my_vintar_returned") then
+        db.actor:give_info_portion("my_vintar_returned")
+    end
+
+    local mob_list = escort_state.vintar.mob_ids or load_id_list("my_vintar_raid_mobs")
+    for _, mid in ipairs(mob_list) do
+        local mse = alife():object(mid)
+        if mse then alife():release(mse, true) end
+    end
+    escort_state.vintar.mob_ids = nil
+    xr_logic.pstor_store(db.actor, "my_vintar_raid_mobs", "")
+
+    local vid = find_by_section("my_npc_vintar")
+    local vo = vid and level.object_by_id(vid)
+    if vo then
+        local hp = vector():set(VINTAR_HOME.x, VINTAR_HOME.y, VINTAR_HOME.z)
+        if vo:position():distance_to(hp) > 3.0 then
+            vo:set_npc_position(hp)
+        end
+        pcall(function()
+            vo:set_desired_position()
+            vo:set_dest_level_vertex_id(vo:level_vertex_id())
+            vo:set_movement_type(move.stand)
+        end)
+        local st = db.storage[vid]
+        if st and st.ini then
+            local next_sec = has_alife_info("my_vintar_ready") and "remark@ready" or "remark@idle_sit"
+            xr_logic.switch_to_section(vo, st.ini, next_sec)
+        end
+    end
+end
+
+local function cleanup_tim_trial()
+    if db.actor == nil then return end
+    if not has_alife_info("my_tim_trial_active") then return end
+
+    remove_search_area("my_tim_trial_area_id")
+    if not has_alife_info("my_tim_trial_done") then
+        db.actor:give_info_portion("my_tim_trial_done")
+    end
+    if not has_alife_info("my_tim_returned") then
+        db.actor:give_info_portion("my_tim_returned")
+    end
+
+    local mob_list = escort_state.tim.mob_ids or load_id_list("my_tim_trial_mobs")
+    for _, mid in ipairs(mob_list) do
+        local mse = alife():object(mid)
+        if mse then alife():release(mse, true) end
+    end
+    escort_state.tim.mob_ids = nil
+    xr_logic.pstor_store(db.actor, "my_tim_trial_mobs", "")
+end
+
+-- Вариант 1: Совместный боевой рейд с Винтарём
+function start_vintar_raid(first_speaker, second_speaker)
+    if db.actor == nil then return end
+    if has_alife_info("my_vintar_raid_active") then return end
+
+    db.actor:give_info_portion("my_vintar_raid_active")
+
+    local se_box = get_or_create_stash("vintar")
+    if se_box then
+        alife():create("my_vintar_debt_paper", se_box.position, se_box.m_level_vertex_id, se_box.m_game_vertex_id, se_box.id)
+        if not has_alife_info("my_tech_kit_given") and not has_vintar_bolt_part() then
+            alife():create("my_vintar_bolt_part", se_box.position, se_box.m_level_vertex_id, se_box.m_game_vertex_id, se_box.id)
+        end
+        alife():create("ammo_9x39_pab9",       se_box.position, se_box.m_level_vertex_id, se_box.m_game_vertex_id, se_box.id)
+        alife():create("medkit",               se_box.position, se_box.m_level_vertex_id, se_box.m_game_vertex_id, se_box.id)
+        spawn_search_area(VINTAR_STASH_POS, VINTAR_STASH_POS.lvid, VINTAR_STASH_POS.gvid,
+            "my_vintar_raid_area_id", "my_search_area_story", "my_task_vintar_debt_text", 4, 8)
+    end
+
+    local mobs = {}
+    for i = 1, 3 do
+        local mp = { x = VINTAR_STASH_POS.x + (i - 2) * 3.5, y = VINTAR_STASH_POS.y, z = VINTAR_STASH_POS.z - 6 }
+        local mid = spawn_mob_safe("my_mob_dog_raid", "my_mob_dog_free", "my_raid_home", mp, VINTAR_STASH_POS.lvid, VINTAR_STASH_POS.gvid)
+        if mid then mobs[#mobs + 1] = mid end
+    end
+    local sid = spawn_mob_safe("my_mob_snork_raid", "my_mob_snork_free", "my_raid_home",
+        { x = VINTAR_STASH_POS.x + 2, y = VINTAR_STASH_POS.y, z = VINTAR_STASH_POS.z - 9 }, VINTAR_STASH_POS.lvid, VINTAR_STASH_POS.gvid)
+    if sid then mobs[#mobs + 1] = sid end
+    escort_state.vintar.mob_ids = mobs
+    save_id_list("my_vintar_raid_mobs", mobs)
+
+    local vid = find_by_section("my_npc_vintar")
+    local vo = vid and level.object_by_id(vid)
+    if vo then
+        local st = db.storage[vid]
+        if st and st.ini then
+            xr_logic.switch_to_section(vo, st.ini, "nil")
+        end
+        pcall(function()
+            vo:invulnerable(true)
+            vo:can_select_weapon(true)
+        end)
+    end
+    send_pda("Винтарь пошёл с вами! Двигайтесь к южному костру, зачистите тварей и заберите его схрон.", 7000)
+end
+
+-- Вариант 2: Расследование в Баре (улика в шкафу ангара)
+function start_vintar_investigation(first_speaker, second_speaker)
+    if db.actor == nil then return end
+    if has_alife_info("my_vintar_invest_active") then return end
+    db.actor:give_info_portion("my_vintar_invest_active")
+
+    local se_box = get_or_create_stash("hangar")
+    if se_box then
+        alife():create("my_bar_evidence_note", se_box.position, se_box.m_level_vertex_id, se_box.m_game_vertex_id, se_box.id)
+        alife():create("vodka",                se_box.position, se_box.m_level_vertex_id, se_box.m_game_vertex_id, se_box.id)
+        spawn_search_area(HANGAR_EVID_POS, HANGAR_EVID_POS.lvid, HANGAR_EVID_POS.gvid,
+            "my_hangar_evid_area_id", "my_search_area_secondary", "my_task_vintar_debt_text", 3, 6)
+    end
+    send_pda("Проверьте железный шкаф в дальнем ангаре.", 6000)
+end
+
+function has_vintar_debt_paper()
+    return db.actor ~= nil and db.actor:object("my_vintar_debt_paper") ~= nil
+end
+
+function finish_vintar_debt_raid(first_speaker, second_speaker)
+    remove_search_area("my_vintar_raid_area_id")
+    remove_search_area("my_hangar_evid_area_id")
+    remove_actor_item_all(first_speaker, second_speaker, "my_vintar_debt_paper")
+    remove_actor_item_all(nil, nil, "my_bar_evidence_note")
+    if has_alife_info("my_vintar_invest_active") then
+        release_world_section("my_bar_evidence_note")
+    end
+    db.actor:give_info_portion("my_vintar_debt_paid")
+    add_rep("my_rep_dolg", 1)
+    send_pda("Замок с ящика Винтаря в подсобке снят.", 5000)
+end
+
+function has_bar_evidence()
+    return db.actor ~= nil and db.actor:object("my_bar_evidence_note") ~= nil
+end
+
+function finish_vintar_debt_invest(first_speaker, second_speaker)
+    remove_search_area("my_hangar_evid_area_id")
+    remove_search_area("my_vintar_raid_area_id")
+    remove_actor_item_all(first_speaker, second_speaker, "my_bar_evidence_note")
+    remove_actor_item_all(nil, nil, "my_vintar_debt_paper")
+    if has_alife_info("my_vintar_raid_active") then
+        release_world_section("my_vintar_debt_paper")
+    end
+    db.actor:give_info_portion("my_vintar_debt_paid")
+    db.actor:give_info_portion("my_bar_discount")
+    cleanup_vintar_raid()
+    add_rep("my_rep_free", 2)
+    dialogs.relocate_money_to_actor(first_speaker, second_speaker, 1000)
+    send_pda("Борода списал долг Винтаря, открыл его ящик и пообещал отдавать припасы по-свойски.", 6500)
+end
+
+function pay_vintar_debt(first_speaker, second_speaker)
+    if pay_money(first_speaker, second_speaker, 3000) then
+        remove_search_area("my_hangar_evid_area_id")
+        remove_search_area("my_vintar_raid_area_id")
+        remove_actor_item_all(nil, nil, "my_bar_evidence_note")
+        remove_actor_item_all(nil, nil, "my_vintar_debt_paper")
+        if has_alife_info("my_vintar_invest_active") then
+            release_world_section("my_bar_evidence_note")
+        end
+        if has_alife_info("my_vintar_raid_active") then
+            release_world_section("my_vintar_debt_paper")
+        end
+        db.actor:give_info_portion("my_vintar_debt_paid")
+        cleanup_vintar_raid()
+        send_pda("Долг Винтаря оплачен. Его ящик в подсобке Бара открыт.", 5000)
+    end
+end
+
+-- Этап Б: Деталь для Токаря (крыша ангара / у Техника / из схрона)
+function spawn_roof_part_stash()
+    if db.actor == nil or has_alife_info("my_roof_part_spawned") then return end
+    db.actor:give_info_portion("my_roof_part_spawned")
+    local se_box = get_or_create_stash("roof")
+    if se_box then
+        alife():create("my_vintar_bolt_part", se_box.position, se_box.m_level_vertex_id, se_box.m_game_vertex_id, se_box.id)
+        alife():create("ammo_5.45x39_ap",    se_box.position, se_box.m_level_vertex_id, se_box.m_game_vertex_id, se_box.id)
+        spawn_search_area(ROOF_PART_POS, ROOF_PART_POS.lvid, ROOF_PART_POS.gvid,
+            "my_roof_part_area_id", "my_search_area_secondary", "my_task_vintar_kit_text", 3, 6)
+    end
+    send_pda("Пожарные лестницы со двора ведут на крышу ангаров — там мародёры бросили свой ящик.", 6500)
+end
+
+function has_vintar_bolt_part()
+    return db.actor ~= nil and db.actor:object("my_vintar_bolt_part") ~= nil
+end
+
+function buy_part_from_tech(first_speaker, second_speaker)
+    local price = has_alife_info("my_duty_investigation_done") and 500 or 800
+    if pay_money(first_speaker, second_speaker, price) then
+        dialogs.relocate_item_section_to_actor(first_speaker, second_speaker, "my_vintar_bolt_part", 1)
+    end
+end
+
+function finish_pistrun_kit(first_speaker, second_speaker)
+    if not has_vintar_bolt_part() then return end
+    remove_search_area("my_roof_part_area_id")
+    remove_actor_item_all(first_speaker, second_speaker, "my_vintar_bolt_part")
+    if has_alife_info("my_roof_part_spawned") or has_alife_info("my_vintar_raid_active") then
+        release_world_section("my_vintar_bolt_part")
+    end
+    db.actor:give_info_portion("my_tech_kit_given")
+    add_rep("my_rep_free", 1)
+    send_pda("Токарь собрал и пристрелял затвор для Винтаря!", 5000)
+end
+
+function pay_tech_kit(first_speaker, second_speaker)
+    if pay_money(first_speaker, second_speaker, 1500) then
+        remove_search_area("my_roof_part_area_id")
+        remove_actor_item_all(nil, nil, "my_vintar_bolt_part")
+        if has_alife_info("my_roof_part_spawned") or has_alife_info("my_vintar_raid_active") then
+            release_world_section("my_vintar_bolt_part")
+        end
+        db.actor:give_info_portion("my_tech_kit_given")
+    end
+end
+
+-- ---------------------------------------------------------------------
+-- 8. ПОЛТОС И ВАЛЕТ (ВЫШКА С ЗАСАДОЙ / МЕДУЗА / ИГРА В "21")
+-- ---------------------------------------------------------------------
+local function cleanup_poltos_detector_branch()
+    remove_search_area("my_tower_det_area_id")
+    remove_actor_item_all(nil, nil, "my_valet_detector_broken")
+    remove_actor_item_all(nil, nil, "my_valet_detector_fixed")
+    if has_alife_info("my_tower_det_spawned") then
+        release_world_section("my_valet_detector_broken")
+    end
+end
+
+function can_talk_poltos_bar()
+    return has_alife_info("my_intro_talk_poltos") or has_alife_info("my_boroda_contract_info")
+end
+
+function give_poltos_detector_task()
+    give_task_once("my_task_poltos_detector")
+end
+
+-- Ветка 1: Детектор спрятан на вышке (лестница clmbl#15/#16), внизу ждёт засада!
+function spawn_tower_detector(silent)
+    if db.actor == nil or has_alife_info("my_tower_det_spawned") then return end
+    db.actor:give_info_portion("my_tower_det_spawned")
+    local se_box = get_or_create_stash("tower")
+    if se_box then
+        alife():create("my_valet_detector_broken", se_box.position, se_box.m_level_vertex_id, se_box.m_game_vertex_id, se_box.id)
+        alife():create("ammo_12x70_buck",           se_box.position, se_box.m_level_vertex_id, se_box.m_game_vertex_id, se_box.id)
+        spawn_search_area(TOWER_DET_POS, TOWER_DET_POS.lvid, TOWER_DET_POS.gvid,
+            "my_tower_det_area_id", "my_search_area_story", "my_task_poltos_detector_search_text", 4, 8)
+    end
+    if not silent then
+        send_pda("Заберись на северную вышку по лестницам — детектор там, но у дороги крутятся подозрительные типы.", 7000)
+    end
+end
+
+function spawn_tower_ambush()
+    if db.actor == nil or has_alife_info("my_tower_ambush_spawned") then return end
+    db.actor:give_info_portion("my_tower_ambush_spawned")
+    local p1 = vector():set(81.0, 0.2, 116.0)
+    local p2 = vector():set(73.5, 0.2, 114.0)
+    alife():create("my_npc_marauder_1", p1, safe_lvid(p1, 3726), 8)
+    alife():create("my_npc_marauder_2", p2, safe_lvid(p2, 3726), 8)
+    send_pda("Внимание! Внизу у вышки показались мародёры — они пасли этот тайник!", 6500)
+end
+
+function has_broken_detector()
+    return db.actor ~= nil and db.actor:object("my_valet_detector_broken") ~= nil
+end
+
+function has_fixed_detector()
+    return db.actor ~= nil and db.actor:object("my_valet_detector_fixed") ~= nil
+end
+
+function not_has_fixed_detector()
+    return not has_fixed_detector()
+end
+
+function tech_fix_detector(first_speaker, second_speaker)
+    if not has_broken_detector() then return end
+    if not pay_money(first_speaker, second_speaker, 500) then return end
+    remove_actor_item_all(first_speaker, second_speaker, "my_valet_detector_broken")
+    dialogs.relocate_item_section_to_actor(first_speaker, second_speaker, "my_valet_detector_fixed", 1)
+    db.actor:give_info_portion("my_valet_detector_fixed_got")
+end
+
+function finish_poltos_with_fixed_det(first_speaker, second_speaker)
+    if not has_fixed_detector() then return end
+    remove_actor_item_all(first_speaker, second_speaker, "my_valet_detector_fixed")
+    db.actor:give_info_portion("my_poltos_ready")
+end
+
+-- Ветка 2: Обмен Валета на «Медузу» (выдаёт место тайника + 1000 RU сдачи)
+function finish_valet_with_medusa(first_speaker, second_speaker)
+    if not has_art() then return end
+    remove_search_area("my_medusa_area_id")
+    dialogs.relocate_item_section_from_actor(first_speaker, second_speaker, ART, 1)
+    dialogs.relocate_money_to_actor(first_speaker, second_speaker, 1000)
+    db.actor:give_info_portion("my_medusa_spent_valet")
+    add_rep("my_rep_free", 1)
+    spawn_tower_detector(true)
+end
+
+-- Ветка 3: Мини-игра "21" с Валетом за наводку и банк (400 RU ставка)
+function can_play_valet_dice()
+    return has_money(400)
+       and not has_alife_info("my_valet_dice_played")
+       and not has_alife_info("my_tower_det_spawned")
+       and not has_alife_info("my_poltos_ready")
+end
+
+function start_valet_dice_game(first_speaker, second_speaker)
+    if not pay_money(first_speaker, second_speaker, 400) then return end
+    db.actor:give_info_portion("my_valet_dice_played")
+    if db.actor then
+        xr_logic.pstor_store(db.actor, "my_dice_pending", 400)
+    end
+end
+
+local function update_pending_dice()
+    if db.actor == nil or db.actor:is_talking() then return end
+    local stake = xr_logic.pstor_retrieve(db.actor, "my_dice_pending", 0)
+    if not stake or stake <= 0 then return end
+    xr_logic.pstor_store(db.actor, "my_dice_pending", 0)
+
+    local ok = false
+    if mod_bar_ui and mod_bar_ui.open_dice_game then
+        ok = mod_bar_ui.open_dice_game(stake, function(won)
+            if won then
+                db.actor:give_info_portion("my_valet_dice_won")
+                db.actor:give_money(800)
+                pcall(news_manager.relocate_money, db.actor, "in", 800)
+                add_rep("my_rep_free", 1)
+                spawn_tower_detector(true)
+                send_pda("Вы обыграли Валета (+800 RU)! Детектор спрятан в рюкзаке на северной вышке.", 7000)
+            else
+                db.actor:give_info_portion("my_valet_dice_lost")
+                send_pda("Не повезло — банк ушёл Валету. Поговорите с ним, чтобы выкупить наводку на тайник.", 6500)
+            end
+        end)
+    end
+    if not ok then
+        db.actor:give_money(stake)
+        disable_info("my_valet_dice_played")
+        dbg("CH1_QUESTS: open_dice_game failed, refunded %d RU", stake)
+    end
+end
+
+function pay_valet_info_500(first_speaker, second_speaker)
+    if pay_money(first_speaker, second_speaker, 500) then
+        spawn_tower_detector(true)
+    end
+end
+
+function pay_valet_info_1000(first_speaker, second_speaker)
+    if pay_money(first_speaker, second_speaker, 1000) then
+        spawn_tower_detector(true)
+    end
+end
+
+function pay_valet_info_1500(first_speaker, second_speaker)
+    if pay_money(first_speaker, second_speaker, 1500) then
+        spawn_tower_detector(true)
+    end
+end
+
+-- ---------------------------------------------------------------------
+-- 9. ТЕХНИК ДОЛГА, АНОМАЛЬНОЕ ПОЛЕ ДЛЯ TOOLKIT_2 И ТАЙМЕР НА 3 ЧАСА
+-- ---------------------------------------------------------------------
+function give_visit_tech_task()
+    give_task_once("my_task_visit_tech")
+end
+
+function give_tech_psy_task()
+    if db.actor == nil then return end
+    if not has_alife_info("my_tech_psy_started") then
+        db.actor:give_info_portion("my_tech_psy_started")
+    end
+    if not has_alife_info("my_tech_tools_spawned") then
+        db.actor:give_info_portion("my_tech_tools_spawned")
+        remove_search_area("my_tech_tools_area_id")
+        local pos = vector():set(TOOLS_POS.x, TOOLS_POS.y, TOOLS_POS.z)
+        local se = alife():create("toolkit_2", pos, safe_lvid(pos, TOOLS_POS.lvid), TOOLS_POS.gvid)
+        if se then
+            xr_logic.pstor_store(db.actor, "my_tech_tools_id", se.id)
+        end
+        spawn_search_area(TOOLS_POS, TOOLS_POS.lvid, TOOLS_POS.gvid,
+            "my_tech_tools_area_id", "my_search_area_story", "my_task_tech_psy_text", 10, 18)
+
+        for i = 1, 2 do
+            local mp = { x = TOOLS_POS.x + (i - 1.5) * 4.5, y = TOOLS_POS.y, z = TOOLS_POS.z - 6 }
+            spawn_mob_safe(nil, "my_mob_snork_free", nil, mp, TOOLS_POS.lvid, TOOLS_POS.gvid)
+        end
+    end
+    give_task_once("my_task_tech_psy")
+end
+
+function has_tech_tools()
+    return db.actor ~= nil and db.actor:object("toolkit_2") ~= nil
+end
+
+function buy_tech_psy_gear(first_speaker, second_speaker)
+    if not pay_money(first_speaker, second_speaker, 2500) then return end
+    remove_search_area("my_tech_tools_area_id")
+    release_world_item("my_tech_tools_id", "toolkit_2")
+    dialogs.relocate_item_section_to_actor(first_speaker, second_speaker, "helm_respirator", 1)
+    db.actor:give_info_portion("my_tech_cheap_gear")
+    db.actor:give_info_portion("my_tech_psy_done")
+    send_pda("Вы взяли базовый респиратор без блокады. В Рыжем лесу будет тяжело.", 6000)
+end
+
+-- Точный календарный таймер через CTime:diffSec (10800 игровых секунд = 3 часа)
+function start_tech_psy_craft(first_speaker, second_speaker)
+    if not has_tech_tools() or not db.actor then return end
+    remove_search_area("my_tech_tools_area_id")
+    xr_logic.pstor_store(db.actor, "my_tech_tools_id", -1)
+    dialogs.relocate_item_section_from_actor(first_speaker, second_speaker, "toolkit_2", 1)
+
+    local y, m, d, h, mn, s = game.get_game_time():get()
+    local stamp = string.format("%d:%d:%d:%d:%d:%d", y, m, d, h, mn, s)
+    xr_logic.pstor_store(db.actor, "my_tech_craft_start", stamp)
+    db.actor:give_info_portion("my_tech_crafting")
+    add_rep("my_rep_dolg", 1)
+    send_pda("Инженер Технолог начал сборку пси-защиты. Зайдите часа через три, когда всё будет готово.", 7000)
+end
+
+function check_tech_craft_timer()
+    if not db.actor then return end
+    if not has_alife_info("my_tech_crafting") or has_alife_info("my_tech_craft_ready") then return end
+
+    local ready = false
+    local stamp = xr_logic.pstor_retrieve(db.actor, "my_tech_craft_start", "")
+    if type(stamp) == "string" and stamp ~= "" then
+        local y, m, d, h, mn, s = string.match(stamp, "^(%d+):(%d+):(%d+):(%d+):(%d+):(%d+)$")
+        if y then
+            local start_t = game.CTime()
+            start_t:set(tonumber(y), tonumber(m), tonumber(d), tonumber(h), tonumber(mn), tonumber(s), 0)
+            if game.get_game_time():diffSec(start_t) >= TECH_CRAFT_GAME_SEC then
+                ready = true
+            end
+        end
+    else
+        local target_min = xr_logic.pstor_retrieve(db.actor, "my_tech_craft_done_min", 0)
+        if target_min > 0 then
+            local y, m, d, h, mn = game.get_game_time():get()
+            local now_min = (((y * 12 + m) * 31 + d) * 24 + h) * 60 + mn
+            if now_min >= target_min then
+                ready = true
+            end
+        end
+    end
+
+    if ready then
+        db.actor:give_info_portion("my_tech_craft_ready")
+        send_pda("Инженер Технолог: «Шлем и пси-блокада готовы! Забирай, пока не остыли».", 7000)
+    end
+end
+
+function finish_tech_psy_tools(first_speaker, second_speaker)
+    if not has_alife_info("my_tech_craft_ready") then return end
+    dialogs.relocate_item_section_to_actor(first_speaker, second_speaker, "helm_tactic", 1)
+    dialogs.relocate_item_section_to_actor(first_speaker, second_speaker, "drug_psy_blockade", 2)
+    dialogs.relocate_item_section_to_actor(first_speaker, second_speaker, "medkit_army", 2)
+    db.actor:give_info_portion("my_tech_psy_done")
+end
+
+function finish_tech_with_medusa(first_speaker, second_speaker)
+    if not has_art() then return end
+    remove_search_area("my_medusa_area_id")
+    remove_search_area("my_tech_tools_area_id")
+    release_world_item("my_tech_tools_id", "toolkit_2")
+    dialogs.relocate_item_section_from_actor(first_speaker, second_speaker, ART, 1)
+    dialogs.relocate_item_section_to_actor(first_speaker, second_speaker, "helm_tactic", 1)
+    dialogs.relocate_item_section_to_actor(first_speaker, second_speaker, "drug_psy_blockade", 2)
+    dialogs.relocate_item_section_to_actor(first_speaker, second_speaker, "ammo_5.45x39_ap", 2)
+    db.actor:give_info_portion("my_medusa_spent_tech")
+    db.actor:give_info_portion("my_tech_craft_ready")
+    db.actor:give_info_portion("my_tech_psy_done")
+    add_rep("my_rep_dolg", 2)
+    send_pda("Техник впечатлён «Медузой» — выдал тактический шлем и бронебойные сразу!", 6000)
+end
+
+-- ---------------------------------------------------------------------
+-- 10. ПОБОЧНЫЙ КВЕСТ: «МЕДУЗА» + ТЕРМОС У БАРМЕНА
+-- ---------------------------------------------------------------------
+function has_art()
+    return db.actor ~= nil and db.actor:object(ART) ~= nil
+end
+
+function not_has_art()
+    return not has_art()
+end
+
+function give_art_task()
+    if db.actor == nil then return end
+    if has_alife_info("my_quest_art_done")
+       or has_alife_info("my_medusa_spent_tech")
+       or has_alife_info("my_medusa_spent_valet")
+    then
+        return
+    end
+    if not has_alife_info("my_medusa_spawned") then
+        db.actor:give_info_portion("my_medusa_spawned")
+        remove_search_area("my_medusa_area_id")
+        local pos = vector():set(MEDUSA_POS.x, MEDUSA_POS.y, MEDUSA_POS.z)
+        local se = alife():create(ART, pos, safe_lvid(pos, MEDUSA_POS.lvid), MEDUSA_POS.gvid)
+        if se then
+            xr_logic.pstor_store(db.actor, "my_medusa_item_id", se.id)
+        end
+        spawn_search_area(MEDUSA_POS, MEDUSA_POS.lvid, MEDUSA_POS.gvid,
+            "my_medusa_area_id", "my_search_area_secondary", "my_task_art_medusa_text", 8, 16)
+
+        for i = 1, 4 do
+            local mp = { x = MEDUSA_POS.x + math.cos(i) * 4, y = MEDUSA_POS.y, z = MEDUSA_POS.z + math.sin(i) * 4 }
+            spawn_mob_safe("my_mob_tushkano_medusa", "my_mob_tushkano_free", "my_medusa_home", mp, MEDUSA_POS.lvid, MEDUSA_POS.gvid)
+        end
+    end
+    give_task_once(TASK_ART)
+end
+
+function finish_art(first_speaker, second_speaker)
+    if not has_art() then return end
+    remove_search_area("my_medusa_area_id")
+    dialogs.relocate_item_section_from_actor(first_speaker, second_speaker, ART, 1)
+    dialogs.relocate_money_to_actor(first_speaker, second_speaker, 4500)
+    if not db.actor:object("my_thermos_tea") then
+        dialogs.relocate_item_section_to_actor(first_speaker, second_speaker, "my_thermos_tea", 1)
+    else
+        db.actor:object("my_thermos_tea"):set_condition(1.0)
+    end
+    add_rep("my_rep_free", 1)
+    db.actor:give_info_portion("my_quest_art_done")
+    send_pda("Борода расплатился за «Медузу», заправил термос и обмолвился о тайнике у дальнего креста за западным обрывом.", 7000)
+end
+
+function can_refill_thermos()
+    if not db.actor then return false end
+    local itm = db.actor:object("my_thermos_tea")
+    return itm ~= nil and itm:condition() < 0.99 and has_money(150)
+end
+
+function refill_thermos(first_speaker, second_speaker)
+    if not can_refill_thermos() then return end
+    if pay_money(first_speaker, second_speaker, 150) then
+        local itm = db.actor:object("my_thermos_tea")
+        if itm then itm:set_condition(1.0) end
+        send_pda("Термос снова полон горячего чая (5 порций).", 4500)
+    end
+end
+
+-- ---------------------------------------------------------------------
+-- 11. ТИМ: ПОЛЕВОЕ ИСПЫТАНИЕ
+-- ---------------------------------------------------------------------
+function is_tim_resolved()
+    return has_alife_info("my_tim_accepted") or has_alife_info("my_tim_refused")
+end
+
+function is_tim_unresolved()
+    return not is_tim_resolved()
+end
+
+function give_tim_task()
+    give_task_once("my_task_tim_check")
+end
+
+function start_tim_field_trial(first_speaker, second_speaker)
+    if db.actor == nil or has_alife_info("my_tim_trial_active") then return end
+    db.actor:give_info_portion("my_tim_trial_active")
+
+    local k0 = (xr_statistic and xr_statistic.actor_statistic and xr_statistic.actor_statistic.killed_monsters) or 0
+    xr_logic.pstor_store(db.actor, "my_tim_actor_kills_0", k0)
+
+    local mobs = {}
+    for i = 1, 3 do
+        local mp = { x = TIM_TRIAL_POS.x + (i - 2) * 3, y = TIM_TRIAL_POS.y, z = TIM_TRIAL_POS.z - 4 }
+        local mid = spawn_mob_safe("my_mob_dog_tim", "my_mob_dog_free", "my_tim_trial_home", mp, TIM_TRIAL_POS.lvid, TIM_TRIAL_POS.gvid)
+        if mid then mobs[#mobs + 1] = mid end
+    end
+    escort_state.tim.mob_ids = mobs
+    save_id_list("my_tim_trial_mobs", mobs)
+
+    spawn_search_area(TIM_TRIAL_POS, TIM_TRIAL_POS.lvid, TIM_TRIAL_POS.gvid,
+        "my_tim_trial_area_id", "my_search_area_secondary", "my_task_tim_check_text", 6, 10)
+
+    local tid = find_by_section("my_npc_tim")
+    local to = tid and level.object_by_id(tid)
+    if to then
+        local st = db.storage[tid]
+        if st and st.ini then
+            xr_logic.switch_to_section(to, st.ini, "nil")
+        end
+        pcall(function()
+            to:invulnerable(true)
+            to:can_select_weapon(true)
+        end)
+    end
+    send_pda("Тим бежит за вами! Ведите его к стае у северо-западного костра (за ангаром) и дайте ему проявить себя в бою.", 6500)
+end
+
+function has_tim_gear()
+    return db.actor ~= nil and db.actor:object("medkit") ~= nil and db.actor:object("ammo_9x18_fmj") ~= nil
+end
+
+function not_has_tim_gear()
+    return not has_tim_gear()
+end
+
+function finish_tim_gear(first_speaker, second_speaker)
+    if has_tim_gear() then
+        dialogs.relocate_item_section_from_actor(first_speaker, second_speaker, "medkit", 1)
+        dialogs.relocate_item_section_from_actor(first_speaker, second_speaker, "ammo_9x18_fmj", 1)
+    end
+    db.actor:give_info_portion("my_tim_accepted")
+end
+
+function accept_tim_after_trial(first_speaker, second_speaker)
+    db.actor:give_info_portion("my_tim_accepted")
+    send_pda("Тим принят в отряд! Он пойдёт к воротам вместе со всеми.", 5000)
+end
+
+-- ---------------------------------------------------------------------
+-- 12. ЭСКОРТ-ИИ ДЛЯ ВИНТАРЯ И ТИМА
+-- ---------------------------------------------------------------------
+local function count_alive_mobs(mob_list)
+    local alive = 0
+    for _, mid in ipairs(mob_list) do
+        local mse = alife():object(mid)
+        if mse and is_se_alive(mse) then
+            local mobj = level.object_by_id(mid)
+            if not mobj or mobj:alive() then
+                alive = alive + 1
+            end
+        end
+    end
+    return alive
+end
+
+drive_escort = function(cfg)
+    local has_active = has_alife_info(cfg.info_active)
+    local has_done   = has_alife_info(cfg.info_done)
+    local has_ret    = has_alife_info(cfg.info_returned)
+    if not has_active or has_ret then return end
+
+    local nid = find_by_section(cfg.section)
+    local nse = nid and alife():object(nid)
+    local npc = nid and level.object_by_id(nid)
+
+    if has_done then
+        local can_return = false
+        if not nse then
+            can_return = true
+        elseif npc then
+            local d_actor = npc:position():distance_to(db.actor:position())
+            local actor_sees = false
+            pcall(function() actor_sees = db.actor:see(npc) end)
+            if d_actor > 75 or (not actor_sees and d_actor > 45)
+               or (has_alife_info(cfg.info_resolved) and (d_actor > 60 or (not actor_sees and d_actor > 35)))
+            then
+                can_return = true
+            end
+        elseif nse.position:distance_to(db.actor:position()) > 55 then
+            can_return = true
+        end
+        if can_return then
+            db.actor:give_info_portion(cfg.info_returned)
+            if npc then
+                local hp = vector():set(cfg.home.x, cfg.home.y, cfg.home.z)
+                npc:set_npc_position(hp)
+                pcall(function()
+                    npc:set_desired_position()
+                    npc:set_dest_level_vertex_id(npc:level_vertex_id())
+                    npc:set_movement_type(move.stand)
+                end)
+                local st = db.storage[nid]
+                if st and st.ini then
+                    local next_sec = has_alife_info(cfg.info_camp_alt) and cfg.sec_camp_alt or cfg.sec_camp_def
+                    xr_logic.switch_to_section(npc, st.ini, next_sec)
+                end
+            end
+        end
+        return
+    end
+
+    local mob_list = cfg.state.mob_ids
+    if not mob_list then
+        mob_list = load_id_list(cfg.pstor_mobs)
+        cfg.state.mob_ids = mob_list
+    end
+
+    local alive_mobs = (#mob_list > 0) and count_alive_mobs(mob_list) or 0
+
+    if cfg.track_dog_kill and #mob_list > 0 and not has_alife_info("my_tim_dog_killed") then
+        local dead_mobs = #mob_list - alive_mobs
+        if dead_mobs > 0 then
+            local k0 = xr_logic.pstor_retrieve(db.actor, "my_tim_actor_kills_0", 0)
+            local k_now = (xr_statistic and xr_statistic.actor_statistic and xr_statistic.actor_statistic.killed_monsters) or 0
+            if dead_mobs > (k_now - k0) then
+                db.actor:give_info_portion("my_tim_dog_killed")
+                if alive_mobs > 0 then
+                    send_pda("Тим завалил пса! Добейте остаток стаи.", 5500)
+                end
+            end
+        end
+    end
+
+    if #mob_list > 0 and alive_mobs == 0 and not has_alife_info(cfg.info_cleared) then
+        db.actor:give_info_portion(cfg.info_cleared)
+        if cfg.cleared_msg then send_pda(cfg.cleared_msg, 5000) end
+    end
+
+    if cfg.section == "my_npc_vintar" and has_alife_info("my_vintar_raid_cleared")
+       and has_alife_info("my_vintar_stash_opened") and not has_alife_info("my_vintar_raid_looted")
+       and not cfg.state.loot_hint then
+        cfg.state.loot_hint = true
+        send_pda("Заберите долговую расписку и деталь из схрона Винтаря!", 6000)
+    end
+
+    if cfg.check_done() then
+        db.actor:give_info_portion(cfg.info_done)
+        remove_search_area(cfg.area_key)
+        xr_logic.pstor_store(db.actor, cfg.pstor_mobs, "")
+        if cfg.done_msg then send_pda(cfg.done_msg, 6500) end
+        if npc then
+            local st = db.storage[nid]
+            if st and st.ini then
+                xr_logic.switch_to_section(npc, st.ini, cfg.sec_wait)
+            end
+            pcall(function() npc:enable_talk() end)
+        end
+        return
+    end
+
+    if not npc or not npc:alive() then return end
+    pcall(function()
+        npc:invulnerable(true)
+        npc:can_select_weapon(true)
+    end)
+
+    if npc:best_enemy() ~= nil or npc:is_talking() then return end
+
+    local ap = db.actor:position()
+    local np = npc:position()
+    local dist = np:distance_to(ap)
+    local near_arena = (cfg.arena_pos ~= nil and alive_mobs > 0 and np:distance_to(cfg.arena_pos) <= 26.0)
+    local follow_dist = near_arena and 16.0 or (cfg.always_run and 3.8 or 4.5)
+
+    if dist > follow_dist then
+        local lv = safe_lvid(ap, db.actor:level_vertex_id())
+        if (not npc.accessible) or npc:accessible(lv) then
+            pcall(function()
+                npc:set_desired_position()
+                npc:set_path_type(game_object.level_path)
+                npc:set_dest_level_vertex_id(lv)
+            end)
+        end
+        local move_anim = cfg.always_run and "rush" or (dist > 10 and "rush" or "patrol")
+        state_mgr.set_state(npc, move_anim)
+    elseif near_arena then
+        local target_lv = nil
+        local best_d = 999999
+        for _, mid in ipairs(mob_list) do
+            local mse = alife():object(mid)
+            local mobj = level.object_by_id(mid)
+            if mse and is_se_alive(mse) and (not mobj or mobj:alive()) then
+                local mp = mobj and mobj:position() or mse.position
+                local md = np:distance_to(mp)
+                if md < best_d then
+                    best_d = md
+                    target_lv = mobj and mobj:level_vertex_id() or mse.m_level_vertex_id
+                end
+            end
+        end
+        if target_lv and ((not npc.accessible) or npc:accessible(target_lv)) then
+            pcall(function()
+                npc:set_desired_position()
+                npc:set_path_type(game_object.level_path)
+                npc:set_dest_level_vertex_id(target_lv)
+            end)
+            state_mgr.set_state(npc, "rush")
+        end
+    else
+        if state_mgr.get_state(npc) ~= "guard" then
+            pcall(function()
+                npc:set_desired_position()
+                npc:set_dest_level_vertex_id(npc:level_vertex_id())
+                npc:set_movement_type(move.stand)
+            end)
+            state_mgr.set_state(npc, "guard", nil, nil, { look_object = db.actor })
+        end
+    end
+end
+
+VINTAR_ESCORT = {
+    section       = "my_npc_vintar",
+    info_active   = "my_vintar_raid_active",
+    info_cleared  = "my_vintar_raid_cleared",
+    info_done     = "my_vintar_raid_done",
+    info_resolved = "my_vintar_debt_paid",
+    info_returned = "my_vintar_returned",
+    info_camp_alt = "my_vintar_ready",
+    sec_wait      = "remark@raid_wait",
+    sec_camp_alt  = "remark@ready",
+    sec_camp_def  = "remark@idle_sit",
+    area_key      = "my_vintar_raid_area_id",
+    pstor_mobs    = "my_vintar_raid_mobs",
+    home          = VINTAR_HOME,
+    state         = escort_state.vintar,
+    always_run    = false,
+    track_dog_kill = false,
+    arena_pos     = nil,
+    cleared_msg   = "Твари у схрона перебиты! Заберите бумаги и деталь из ящика Винтаря.",
+    done_msg      = "Рейд завершён! Поговорите с Винтарём прямо здесь, чтобы закрыть его долг.",
+    check_done    = function()
+        return has_alife_info("my_vintar_raid_cleared") and has_alife_info("my_vintar_raid_looted")
+    end,
+}
+
+local TIM_ESCORT = {
+    section       = "my_npc_tim",
+    info_active   = "my_tim_trial_active",
+    info_cleared  = "my_tim_trial_won",
+    info_done     = "my_tim_trial_done",
+    info_resolved = "my_tim_accepted",
+    info_returned = "my_tim_returned",
+    info_camp_alt = "my_tim_accepted",
+    sec_wait      = "remark@tim_trial_wait",
+    sec_camp_alt  = "remark@tim_accepted",
+    sec_camp_def  = "remark@tim_idle",
+    area_key      = "my_tim_trial_area_id",
+    pstor_mobs    = "my_tim_trial_mobs",
+    home          = TIM_HOME,
+    state         = escort_state.tim,
+    always_run    = true,
+    track_dog_kill = true,
+    arena_pos     = TIM_TRIAL_VEC,
+    cleared_msg   = nil,
+    done_msg      = "Тим выдержал проверку в бою! Поговорите с ним, чтобы принять его в отряд.",
+    check_done    = function()
+        return has_alife_info("my_tim_trial_won")
+    end,
+}
+
+-- ---------------------------------------------------------------------
+-- 13. ПРОЩАНИЕ С БОРОДОЙ, СБОР У ВОРОТ, ПРОРЫВ И ФИНАЛ ГЛАВЫ 1
+-- ---------------------------------------------------------------------
+function give_farewell_boroda_task()
+    if db.actor == nil then return end
+    if has_alife_info("my_vintar_ready")
+       and has_alife_info("my_poltos_ready")
+       and has_alife_info("my_tech_psy_done")
+       and not has_alife_info("my_boroda_thermos_got")
+    then
+        give_task_once("my_task_farewell_boroda")
+    end
+end
+
+function give_boroda_thermos_and_depart(first_speaker, second_speaker)
+    if db.actor == nil then return end
+    if not has_alife_info("my_boroda_thermos_got") then
+        db.actor:give_info_portion("my_boroda_thermos_got")
+    end
+
+    local itm = db.actor:object("my_thermos_tea")
+    if not itm then
+        dialogs.relocate_item_section_to_actor(first_speaker, second_speaker, "my_thermos_tea", 1)
+    else
+        itm:set_condition(1.0)
+    end
+    give_task_once("my_task_bar_departure")
+
+    if not is_tim_resolved() then
+        local tm = task_manager and task_manager.get_task_manager()
+        if tm and tm.task_info and tm.task_info["my_task_tim_check"] then
+            db.actor:give_info_portion("my_tim_refused")
+        end
+    end
+    cleanup_tim_trial()
+end
+
+local function update_gate_departure()
+    if db.actor == nil then return end
+    if not has_alife_info("my_boroda_thermos_got") or has_alife_info("my_gate_squad_spawned") then
+        return
+    end
+
+    local ap = db.actor:position()
+    if ap.y <= -1.5 and ap:distance_to(BAR_COUNTER_VEC) <= 26.0 then
+        return
+    end
+
+    db.actor:give_info_portion("my_gate_squad_spawned")
+    cleanup_tim_trial()
+    release_by_sections({ "my_npc_vintar", "my_npc_poltos", "my_npc_tim" })
+
+    local vp = vector():set(GATE_SPOTS.vintar.x, GATE_SPOTS.vintar.y, GATE_SPOTS.vintar.z)
+    local pp = vector():set(GATE_SPOTS.poltos.x, GATE_SPOTS.poltos.y, GATE_SPOTS.poltos.z)
+    alife():create("my_npc_vintar_gate", vp, safe_lvid(vp, GATE_SPOTS.vintar.lvid), GATE_SPOTS.vintar.gvid)
+    alife():create("my_npc_poltos_gate", pp, safe_lvid(pp, GATE_SPOTS.poltos.lvid), GATE_SPOTS.poltos.gvid)
+
+    if has_alife_info("my_tim_accepted") then
+        local tp = vector():set(GATE_SPOTS.tim.x, GATE_SPOTS.tim.y, GATE_SPOTS.tim.z)
+        alife():create("my_npc_tim_gate", tp, safe_lvid(tp, GATE_SPOTS.tim.lvid), GATE_SPOTS.tim.gvid)
+    end
+end
+
+-- Финальный прорыв у Северных ворот перед выходом в Рыжий лес
+local breach_state = { mob_ids = nil }
+
+function start_gate_breach(first_speaker, second_speaker)
+    if db.actor == nil or has_alife_info("my_gate_breach_active") then return end
+    db.actor:give_info_portion("my_gate_breach_active")
+
+    local spawns = {
+        { s = "my_mob_snork_gate", f = "my_mob_snork_free", x = 55.0, y = -0.2, z = 202.0 },
+        { s = "my_mob_snork_gate", f = "my_mob_snork_free", x = 59.0, y = -0.2, z = 203.0 },
+        { s = "my_mob_dog_gate",   f = "my_mob_dog_free",   x = 53.0, y = -0.2, z = 199.0 },
+        { s = "my_mob_dog_gate",   f = "my_mob_dog_free",   x = 61.0, y = -0.2, z = 200.0 },
+    }
+    local mobs = {}
+    for _, sp in ipairs(spawns) do
+        local mid = spawn_mob_safe(sp.s, sp.f, "my_gate_breach_home", sp, GATE_SPOTS.vintar.lvid, 8)
+        if mid then mobs[#mobs + 1] = mid end
+    end
+    breach_state.mob_ids = mobs
+    save_id_list("my_gate_breach_mobs", mobs)
+
+    level.add_cam_effector("camera_effects\\earthquake.anm", 4105, false, "")
+    pcall(function() xr_sound.set_sound_play(db.actor:id(), "pda_tips") end)
+    send_pda("ТРЕВОГА НА СЕВЕРНЫХ ВОРОТАХ! Мутанты рвутся из Рыжего леса! Отбейтесь вместе с отрядом!", 7500)
+end
+
+local function update_gate_breach()
+    if not has_alife_info("my_gate_breach_active") or has_alife_info("my_gate_breach_done") then return end
+    local mob_list = breach_state.mob_ids
+    if not mob_list then
+        mob_list = load_id_list("my_gate_breach_mobs")
+        breach_state.mob_ids = mob_list
+    end
+    if #mob_list == 0 then return end
+
+    if count_alive_mobs(mob_list) == 0 then
+        xr_logic.pstor_store(db.actor, "my_gate_breach_mobs", "")
+        db.actor:give_info_portion("my_gate_breach_done")
+        send_pda("Прорыв отбит! Поговорите с Винтарём у ворот, чтобы выдвигаться в Рыжий лес.", 7000)
+    end
+end
+
+function is_actor_well_prepared()
+    if not db.actor then return false end
+    local has_helm = not has_alife_info("my_tech_cheap_gear")
+    local has_tim  = has_alife_info("my_tim_accepted")
+    return has_helm and has_tim
+end
+
+function is_actor_under_prepared()
+    return not is_actor_well_prepared()
+end
+
+local function cleanup_chapter1_quest_items()
+    local single_use = {
+        "my_vintar_bolt_part",
+        "my_vintar_debt_paper",
+        "my_valet_detector_broken",
+        "my_valet_detector_fixed",
+    }
+    for _, sect in ipairs(single_use) do
+        remove_actor_item_all(nil, nil, sect)
+    end
+    if has_alife_info("my_duty_investigation_done") or has_alife_info("my_route_shadow") then
+        remove_actor_item_all(nil, nil, "my_duty_supplies_pack")
+    end
+end
+
+function finish_bar_chapter(first_speaker, second_speaker)
+    db.actor:give_info_portion("my_chapter1_complete")
+    set_red_forest_transition(true)
+    cleanup_chapter1_quest_items()
+
+    local rep_d = get_rep_dolg()
+    local rep_f = get_rep_free()
+    if rep_d >= rep_f and not has_alife_info("my_route_shadow") then
+        dialogs.relocate_money_to_actor(first_speaker, second_speaker, 3000)
+        send_pda("Отряд готов. Верещагин перечислил 3000 RU за службу — путь в Рыжий лес открыт.", 9000)
+    else
+        send_pda("Отряд готов к выходу — дорога в Рыжий лес открыта.", 9000)
+    end
+end
+
+-- ---------------------------------------------------------------------
+-- 14. ЕДИНЫЙ UPDATE МОДУЛЯ КВЕСТОВ
+-- ---------------------------------------------------------------------
+local next_q_upd = 0
+function update()
+    if db.actor == nil then return end
+    pcall(ensure_permanent_stashes)
+    sync_level_changers()
+    pcall(update_pending_dice)
+
+    local now = time_global()
+    if now < next_q_upd then return end
+    next_q_upd = now + 200
+
+    pcall(check_tech_craft_timer)
+    pcall(update_gate_departure)
+    pcall(update_gate_breach)
+    pcall(drive_escort, VINTAR_ESCORT)
+    pcall(drive_escort, TIM_ESCORT)
+    pcall(give_farewell_boroda_task)
+end

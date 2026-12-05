@@ -1,0 +1,752 @@
+<?xml version="1.0" encoding="windows-1251" ?>
+<game_dialogs>
+
+  <!-- ===================================================================== -->
+  <!-- БАЗОВЫЕ ПРИВЕТСТВИЯ И ОБЩИЕ ВЕТКИ СТАЛКЕРОВ                           -->
+  <!-- ===================================================================== -->
+  <dialog id="bg_stalker_hello">
+    <phrase_list>
+      <phrase id="0">
+        <text>Здорово, бродяга. Чего хотел?</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_common_rostok">
+    <phrase_list>
+      <phrase id="0">
+        <text>Что на Ростке сейчас нового слышно?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>После выброса всё притихло: «Долг» все заказы перехватил, мутанты по ночам к воротам жмутся, а в баре только и разговоров, что про северную дорогу. Пока есть крыша и патроны — держись базы.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_common_forest">
+    <phrase_list>
+      <phrase id="0">
+        <text>Говорят, после выброса в Рыжий лес проход открылся. Что знаешь?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Знаю, что без опытного проводника и рабочего детектора туда соваться не стоит. Аномалии там меняются каждый час, а пси-фон такой, что люди в себя не приходят.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_common_joke">
+    <phrase_list>
+      <phrase id="0">
+        <text>Знаешь какую-нибудь байку, чтобы обстановку разрядить?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Слушай: спрашивает новичок у бывалого — «Как понять, что впереди аномалия?» Тот отвечает: «Кидай болт». — «А если болты кончились?» — «Тогда кидай напарника!»</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_common_bye">
+    <phrase_list>
+      <phrase id="0">
+        <text>Ладно, бывай. Пойду я.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <!-- ===================================================================== -->
+  <!-- МАССОВКА В БАРЕ И У КОСТРА: сидят                                     -->
+  <!-- ===================================================================== -->
+  <dialog id="bg_sit_talk_1">
+    <phrase_list>
+      <phrase id="0">
+        <text>Присаживайся, места всем хватит. В такую погоду на Ростке только крыша бара и спасает.</text>
+        <next>q1</next>
+        <next>q2</next>
+        <next>q3</next>
+        <next>bye</next>
+      </phrase>
+      <phrase id="q1">
+        <text>Давно тут пережидаешь дождь?</text>
+        <next>a1</next>
+      </phrase>
+      <phrase id="a1">
+        <text>Уже вторые сутки. После этого выброса все старые тропы перекосило, да и «Долг» все приличные заказы под себя подгрёб. Остаётся только чай тянуть да слушать, как радио шипит.</text>
+        <next>q1b</next>
+      </phrase>
+      <phrase id="q1b">
+        <text>А Борода не гонит, если подолгу сидеть?</text>
+        <next>a1b</next>
+      </phrase>
+      <phrase id="a1b">
+        <text>Борода гонит только буянов да тех, кто в долг лезет без отдачи. Если платишь и не орёшь под ухом — можешь хоть до утра сидеть.</text>
+      </phrase>
+      <phrase id="q2">
+        <text>Что тут сегодня по еде нормального?</text>
+        <next>a2</next>
+      </phrase>
+      <phrase id="a2">
+        <text>Тушёнка, хлеб, «Казацкая» для храбрости. Деликатесов не жди, зато не отравишься — хозяин за товаром следит.</text>
+      </phrase>
+      <phrase id="q3">
+        <text>Неспокойно в баре?</text>
+        <next>a3</next>
+      </phrase>
+      <phrase id="a3">
+        <text>Внутри спокойно. А вот за воротами, в сторону Рыжего леса, говорят, после выброса совсем темно стало. Туда сейчас только отчаянные лезут.</text>
+      </phrase>
+      <phrase id="bye">
+        <text>Ладно, бывай.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_sit_talk_2">
+    <phrase_list>
+      <phrase id="0">
+        <text>Слушай дождь... На Ростке это единственное, что не пытается тебя убить.</text>
+        <next>q1</next>
+        <next>q2</next>
+        <next>q3</next>
+        <next>bye</next>
+      </phrase>
+      <phrase id="q1">
+        <text>Что в округе слышно?</text>
+        <next>a1</next>
+      </phrase>
+      <phrase id="a1">
+        <text>Плохого много. Слышал, из Тёмной долины на днях группа не вернулась — кровосос перехватил. Да и долговцы чего-то суетятся, будто потеряли кого на севере.</text>
+      </phrase>
+      <phrase id="q2">
+        <text>Сам чего не на ходке?</text>
+        <next>a2</next>
+      </phrase>
+      <phrase id="a2">
+        <text>Колени ломит на сырость, да и заказы сейчас — одни пустышки за копейки. Смысла нет под пули и аномалии лезть за буханку хлеба.</text>
+        <next>q2b</next>
+      </phrase>
+      <phrase id="q2b">
+        <text>И долго так просидишь?</text>
+        <next>a2b</next>
+      </phrase>
+      <phrase id="a2b">
+        <text>Пока нормальный куш не подвернётся или пока Зона сама не позовёт.</text>
+      </phrase>
+      <phrase id="q3">
+        <text>Про Рыжий лес знаешь что?</text>
+        <next>a3</next>
+      </phrase>
+      <phrase id="a3">
+        <text>Знаю, что туда без проводника соваться — верный гроб. Поговаривают, там после выброса старая дорога вскрылась, а в ней аномалий больше, чем деревьев.</text>
+      </phrase>
+      <phrase id="bye">
+        <text>Ладно, пойду.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_sit_talk_3">
+    <phrase_list>
+      <phrase id="0">
+        <text>Сядь, отдохни. Хочешь свежую байку с периметра, пока чай не остыл?</text>
+        <next>q1</next>
+        <next>q2</next>
+        <next>bye</next>
+      </phrase>
+      <phrase id="q1">
+        <text>Валяй, послушаем.</text>
+        <next>a1</next>
+      </phrase>
+      <phrase id="a1">
+        <text>Бежит за сталкером слепой пёс. Сталкер встал, ругается: «Ты чего увязался?!» А пёс ему: «Да проверить, на месте ли ты. Я ж не вижу!»</text>
+        <next>q1b</next>
+      </phrase>
+      <phrase id="q1b">
+        <text>Чёрный у тебя юмор.</text>
+        <next>a1b</next>
+      </phrase>
+      <phrase id="a1b">
+        <text>Зато правдивый. В Зоне от такой шутки жить дольше начинаешь.</text>
+      </phrase>
+      <phrase id="q2">
+        <text>Не до шуток сегодня.</text>
+        <next>a2</next>
+      </phrase>
+      <phrase id="a2">
+        <text>Понимаю. Когда на душе тяжело, и водка горчит. Держись там.</text>
+      </phrase>
+      <phrase id="bye">
+        <text>Бывай.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_sit_talk_4">
+    <phrase_list>
+      <phrase id="0">
+        <text>Вид у тебя помятый, брат. Не иначе как из дальнего рейда вернулся?</text>
+        <next>q1</next>
+        <next>q2</next>
+        <next>q3</next>
+        <next>bye</next>
+      </phrase>
+      <phrase id="q1">
+        <text>Что вокруг Ростка сейчас происходит?</text>
+        <next>a1</next>
+      </phrase>
+      <phrase id="a1">
+        <text>На территории завода тихо, долговцы периметр держат крепко. Зато за промзоной и на старой дороге после выброса фонит и зверьё обнаглело.</text>
+        <next>q1b</next>
+      </phrase>
+      <phrase id="q1b">
+        <text>А в сторону Рыжего леса ходят?</text>
+        <next>a1b</next>
+      </phrase>
+      <phrase id="a1b">
+        <text>Только если совсем прижало. Говорят, там сейчас такая тишина стоит, что уши закладывает — плохой это знак.</text>
+      </phrase>
+      <phrase id="q2">
+        <text>Кто здесь проводники толковые?</text>
+        <next>a2</next>
+      </phrase>
+      <phrase id="a2">
+        <text>Если про север говорить — лучше Винтаря тут никого не было. Но он уже лет пять как завязал и из своего гаража носу не кажет.</text>
+      </phrase>
+      <phrase id="q3">
+        <text>Чего больше всего беречься?</text>
+        <next>a3</next>
+      </phrase>
+      <phrase id="a3">
+        <text>Самоуверенности. В Зоне она убивает быстрее любой пули. Всегда проверяй дорогу болтом и не верь картам из чужих рук.</text>
+      </phrase>
+      <phrase id="bye">
+        <text>Понятно. Бывай.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_sit_talk_5">
+    <phrase_list>
+      <phrase id="0">
+        <text>Последний выброс знатно землю перетряхнул. У меня до сих пор детектор фонит, даже в баре.</text>
+        <next>q1</next>
+        <next>q2</next>
+        <next>bye</next>
+      </phrase>
+      <phrase id="q1">
+        <text>Много чего поменялось?</text>
+        <next>a1</next>
+      </phrase>
+      <phrase id="a1">
+        <text>Аномалии сместились, зато новые артефакты повылезали. Кто поумнее — уже по окраинам «Медузы» да «Выверты» собирает, пока не растащили.</text>
+        <next>q1b</next>
+      </phrase>
+      <phrase id="q1b">
+        <text>А в глубину никто не суётся?</text>
+        <next>a1b</next>
+      </phrase>
+      <phrase id="a1b">
+        <text>Там после выброса пси-поля гуляют. Без защиты башку напрочь сносит — сам видел, как долговцы своего бойца под руки в изолятор волокли.</text>
+      </phrase>
+      <phrase id="q2">
+        <text>Страшно было пережидать?</text>
+        <next>a2</next>
+      </phrase>
+      <phrase id="a2">
+        <text>Кто говорит, что не боится выброса — либо врёт, либо давно мозги пропил. Главное до бетона успеть.</text>
+      </phrase>
+      <phrase id="bye">
+        <text>Бывай.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_sit_talk_6">
+    <phrase_list>
+      <phrase id="0">
+        <text>Слыхал, у долговцев на базе какой-то кипиш? Офицеры их ходят темнее тучи.</text>
+        <next>q1</next>
+        <next>q2</next>
+        <next>bye</next>
+      </phrase>
+      <phrase id="q1">
+        <text>И что стряслось?</text>
+        <next>a1</next>
+      </phrase>
+      <phrase id="a1">
+        <text>Говорят, отправили они два отделения в Рыжий лес, а назад почти никто не дошёл. Теперь вот ищут вольных сталкеров — самим им туда соваться уже не с руки.</text>
+        <next>q1b</next>
+      </phrase>
+      <phrase id="q1b">
+        <text>Зачем им Рыжий лес?</text>
+        <next>a1b</next>
+      </phrase>
+      <phrase id="a1b">
+        <text>Шепчутся про какой-то редкий артефакт. Но я бы за любые деньги туда не полез — ну их к лешему, эти армейские секреты.</text>
+      </phrase>
+      <phrase id="q2">
+        <text>Нам до их дел какое дело?</text>
+        <next>a2</next>
+      </phrase>
+      <phrase id="a2">
+        <text>Тоже верно. Нам бы свой кусок тушёнки отработать и целыми остаться.</text>
+      </phrase>
+      <phrase id="bye">
+        <text>Ладно, пойду.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_sit_talk_7">
+    <phrase_list>
+      <phrase id="0">
+        <text>Мутантов к Ростку подтянуло после выброса. Псевдособаки по ночам прямо под стенами воют.</text>
+        <next>q1</next>
+        <next>q2</next>
+        <next>bye</next>
+      </phrase>
+      <phrase id="q1">
+        <text>Только собаки?</text>
+        <next>a1</next>
+      </phrase>
+      <phrase id="a1">
+        <text>Да если бы! Снорки в промзоне завелись, а южнее, говорят, и кровососа видели. Не ходи по темноте без полного магазина.</text>
+        <next>q1b</next>
+      </phrase>
+      <phrase id="q1b">
+        <text>А днём как?</text>
+        <next>a1b</next>
+      </phrase>
+      <phrase id="a1b">
+        <text>Днём проще — хотя бы видишь, откуда тварь прыгает. Но расслабляться всё равно нельзя.</text>
+      </phrase>
+      <phrase id="q2">
+        <text>Карта с собой есть?</text>
+        <next>a2</next>
+      </phrase>
+      <phrase id="a2">
+        <text>Не смеши. После выброса половина карт на стенке у Бороды годятся только на самокрутки.</text>
+      </phrase>
+      <phrase id="bye">
+        <text>Понял, бывай.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <!-- ===================================================================== -->
+  <!-- МАССОВКА В БАРЕ: стоят у столов                                       -->
+  <!-- ===================================================================== -->
+  <dialog id="bg_stand_talk_1">
+    <phrase_list>
+      <phrase id="0">
+        <text>О, ещё один под крышу спрятался. Мокро на дворе, правда?</text>
+        <next>q1</next>
+        <next>q2</next>
+        <next>q3</next>
+        <next>bye</next>
+      </phrase>
+      <phrase id="q1">
+        <text>Льёт третий час без продыху. Что в баре нового?</text>
+        <next>a1</next>
+      </phrase>
+      <phrase id="a1">
+        <text>Борода вон стаканы трёт да всех глазами сверлит, как обычно. Радио опять одни помехи да военные частоты ловит. А так — тишина, пока никто пить лишнего не начал.</text>
+        <next>q1b</next>
+      </phrase>
+      <phrase id="q1b">
+        <text>А если начнут?</text>
+        <next>a1b</next>
+      </phrase>
+      <phrase id="a1b">
+        <text>Борода сам вышвырнет, да ещё долговцы с КПП помогут. Тут порядок жёсткий.</text>
+      </phrase>
+      <phrase id="q2">
+        <text>Что у хозяина лучше взять в дорогу?</text>
+        <next>a2</next>
+      </phrase>
+      <phrase id="a2">
+        <text>Тушёнки, бинтов да пару аптечек. Без этого за воротами и полдня не протянешь.</text>
+      </phrase>
+      <phrase id="q3">
+        <text>Про заказы не слышал?</text>
+        <next>a3</next>
+      </phrase>
+      <phrase id="a3">
+        <text>У Бороды спроси. Он первый узнаёт, кому артефакты нужны, а кому — пушечное мясо.</text>
+      </phrase>
+      <phrase id="bye">
+        <text>Ладно, пойду.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_stand_talk_2">
+    <phrase_list>
+      <phrase id="0">
+        <text>Держись ближе к стойке, здесь хоть лампочка светит. Глаза уже от этого полумрака устали.</text>
+        <next>q1</next>
+        <next>q2</next>
+        <next>bye</next>
+      </phrase>
+      <phrase id="q1">
+        <text>Куда сам собираешься, как дождь стихнет?</text>
+        <next>a1</next>
+      </phrase>
+      <phrase id="a1">
+        <text>По старой бетонке до окраины пройдусь, может, пустышку какую после выброса подберу. Дальше лезть без нормального отряда — себе дороже.</text>
+        <next>q1b</next>
+      </phrase>
+      <phrase id="q1b">
+        <text>Один пойдёшь?</text>
+        <next>a1b</next>
+      </phrase>
+      <phrase id="a1b">
+        <text>На окраине можно и одному, если под ноги смотреть. Вглубь — ни за что.</text>
+      </phrase>
+      <phrase id="q2">
+        <text>Говорят, на базе «Долга» техник хороший сидит.</text>
+        <next>a2</next>
+      </phrase>
+      <phrase id="a2">
+        <text>Инженер Технолог? Да, руки у него откуда надо растут. Характер скверный, но дело знает.</text>
+      </phrase>
+      <phrase id="bye">
+        <text>Бывай.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_stand_talk_3">
+    <phrase_list>
+      <phrase id="0">
+        <text>Стоишь без дела? Хочешь историю про одного умника с самодельным детектором?</text>
+        <next>q1</next>
+        <next>q2</next>
+        <next>bye</next>
+      </phrase>
+      <phrase id="q1">
+        <text>Давай, валяй.</text>
+        <next>a1</next>
+      </phrase>
+      <phrase id="a1">
+        <text>Собрал один такой кулибин прибор из старого радио и консервной банки. Приходит в аномалию — пищит! Он шаг — пищит! Дышать боится, час на месте стоял. А потом понял, что это у него в кармане часы тикали. Вот так и живём.</text>
+        <next>q1b</next>
+      </phrase>
+      <phrase id="q1b">
+        <text>Бывает же.</text>
+        <next>a1b</next>
+      </phrase>
+      <phrase id="a1b">
+        <text>Ещё и не такое бывает. Заводской прибор всё-таки надёжнее, чем изолента и паяльник.</text>
+      </phrase>
+      <phrase id="q2">
+        <text>Не сейчас.</text>
+        <next>a2</next>
+      </phrase>
+      <phrase id="a2">
+        <text>Ну, как хочешь. Скучный ты стал после последнего рейда.</text>
+      </phrase>
+      <phrase id="bye">
+        <text>Ладно, пойду.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_stand_talk_4">
+    <phrase_list>
+      <phrase id="0">
+        <text>Зона не прощает ошибок, брат. Ни новичкам, ни таким битым, как мы с тобой.</text>
+        <next>q1</next>
+        <next>q2</next>
+        <next>q3</next>
+        <next>bye</next>
+      </phrase>
+      <phrase id="q1">
+        <text>Это точно. Расслабишься на секунду — и готов.</text>
+        <next>a1</next>
+      </phrase>
+      <phrase id="a1">
+        <text>Она просто ждёт, когда ты устанешь или поверишь, что всё знаешь. И бьёт в самое тонкое место.</text>
+        <next>q1b</next>
+      </phrase>
+      <phrase id="q1b">
+        <text>И как выживать?</text>
+        <next>a1b</next>
+      </phrase>
+      <phrase id="a1b">
+        <text>Ждать. Проверять каждый шаг руками и глазами. И никогда не ходить туда, где не знаешь брода.</text>
+      </phrase>
+      <phrase id="q2">
+        <text>Давно на Ростке?</text>
+        <next>a2</next>
+      </phrase>
+      <phrase id="a2">
+        <text>Третий год пошёл. Привык уже к запаху спирта, мокрой одежды и оружейного масла.</text>
+      </phrase>
+      <phrase id="q3">
+        <text>Про старую дорогу к лесу слышал?</text>
+        <next>a3</next>
+      </phrase>
+      <phrase id="a3">
+        <text>Слышал. Бетонка вся в бурьяне, брошенные машины с тех самых дней ржавеют. А за ней — красный лес. Туда сейчас дороги нет.</text>
+      </phrase>
+      <phrase id="bye">
+        <text>Бывай.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_stand_talk_5">
+    <phrase_list>
+      <phrase id="0">
+        <text>Утро доброе, если в этой сырости оно вообще бывает добрым.</text>
+        <next>q1</next>
+        <next>q2</next>
+        <next>bye</next>
+      </phrase>
+      <phrase id="q1">
+        <text>Что нового за стенкой у долговцев?</text>
+        <next>a1</next>
+      </phrase>
+      <phrase id="a1">
+        <text>Говорят, какой-то офицер из их службы безопасности по бару недавно ходил, присматривался к людям. Видать, дело у них совсем тугое, раз вольных сталкеров нанимать решили.</text>
+        <next>q1b</next>
+      </phrase>
+      <phrase id="q1b">
+        <text>Платят хоть нормально?</text>
+        <next>a1b</next>
+      </phrase>
+      <phrase id="a1b">
+        <text>Слышал краем уха, что даже авансом дают. А «Долг» авансом не платит просто так — значит, там реальный ад.</text>
+      </phrase>
+      <phrase id="q2">
+        <text>Как с патронами в баре?</text>
+        <next>a2</next>
+      </phrase>
+      <phrase id="a2">
+        <text>У Бороды почти всё есть, от ПМ до калибра посерьёзнее. Были бы деньги.</text>
+      </phrase>
+      <phrase id="bye">
+        <text>Пойду я.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_stand_talk_6">
+    <phrase_list>
+      <phrase id="0">
+        <text>Глянь на молодняк, что у костров сидит — глаза горят, стволы блестят, а пороху не нюхали.</text>
+        <next>q1</next>
+        <next>q2</next>
+        <next>bye</next>
+      </phrase>
+      <phrase id="q1">
+        <text>Все мы такими были.</text>
+        <next>a1</next>
+      </phrase>
+      <phrase id="a1">
+        <text>Были, только умнели быстро — кто не поумнел, те уже на фотографиях у Бороды висят.</text>
+        <next>q1b</next>
+      </phrase>
+      <phrase id="q1b">
+        <text>Видел одного у костра, всё к кому-то в отряд просится.</text>
+        <next>a1b</next>
+      </phrase>
+      <phrase id="a1b">
+        <text>Тимом вроде звать. Парень неплохой, но без присмотра до первой «Жарки» доживёт, не дальше.</text>
+      </phrase>
+      <phrase id="q2">
+        <text>В окрестностях спокойно?</text>
+        <next>a2</next>
+      </phrase>
+      <phrase id="a2">
+        <text>В пределах базы — да. За воротами держи автомат наготове.</text>
+      </phrase>
+      <phrase id="bye">
+        <text>Ладно, пойду.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_stand_talk_7">
+    <phrase_list>
+      <phrase id="0">
+        <text>Слышал, после выброса в Рыжем лесу какое-то свечение видели? Золотистое такое, будто манит.</text>
+        <next>q1</next>
+        <next>q2</next>
+        <next>bye</next>
+      </phrase>
+      <phrase id="q1">
+        <text>Артефакт, наверное?</text>
+        <next>a1</next>
+      </phrase>
+      <phrase id="a1">
+        <text>Может, артефакт, а может — мираж. Говорят, серьёзные образования в Зоне умеют человека звать. Главное — не слушай и не отвечай.</text>
+        <next>q1b</next>
+      </phrase>
+      <phrase id="q1b">
+        <text>А если пойдёшь на свет?</text>
+        <next>a1b</next>
+      </phrase>
+      <phrase id="a1b">
+        <text>Тогда не вернёшься. Зона врёт красивее, чем любой картёжник.</text>
+      </phrase>
+      <phrase id="q2">
+        <text>Страшилки всё это.</text>
+        <next>a2</next>
+      </phrase>
+      <phrase id="a2">
+        <text>Может, и страшилки. Но проверять на себе я точно не стану.</text>
+      </phrase>
+      <phrase id="bye">
+        <text>Бывай.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <!-- ===================================================================== -->
+  <!-- БОЙЦЫ И ЧАСОВЫЕ «ДОЛГА»                                               -->
+  <!-- ===================================================================== -->
+  <dialog id="bg_dolg_hello">
+    <phrase_list>
+      <phrase id="0">
+        <text>Оружие на предохранитель и не задерживайся на проходе. По делу?</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_dolg_common_post">
+    <phrase_list>
+      <phrase id="0">
+        <text>Как обстановка на периметре, боец?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>На территории завода порядок, но за южным постом и у северных ворот постоянно кто-то крутится — стаи после выброса к бетону жмутся. На рожон не лезь.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_dolg_common_forest">
+    <phrase_list>
+      <phrase id="0">
+        <text>Слышал, на севере дорогу в Рыжий лес перекрыли?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Карантин по приказу командования. Слишком много мутантов и фонит оттуда нехорошо — просто так за ворота никого не выпускаем.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_dolg_common_bye">
+    <phrase_list>
+      <phrase id="0">
+        <text>Понял, не отвлекаю.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_dolg_talk_1">
+    <phrase_list>
+      <phrase id="0">
+        <text>На посту без лишней болтовни, сталкер. Если к руководству или к Инженеру — иди прямо, по углам не шарься.</text>
+        <next>q1</next>
+        <next>bye</next>
+      </phrase>
+      <phrase id="q1">
+        <text>Строго у вас тут стало.</text>
+        <next>a1</next>
+      </phrase>
+      <phrase id="a1">
+        <text>Порядок спасает жизни. После последних потерь на севере на базе дисциплину затянули, и правильно сделали.</text>
+      </phrase>
+      <phrase id="bye">
+        <text>Не мешаю, неси службу.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_dolg_talk_2">
+    <phrase_list>
+      <phrase id="0">
+        <text>Проходи, если с жетоном или по делу. Ствол держи за спиной — у нас здесь не проходной двор.</text>
+        <next>q1</next>
+        <next>bye</next>
+      </phrase>
+      <phrase id="q1">
+        <text>Собаки часто к воротам подходят?</text>
+        <next>a1</next>
+      </phrase>
+      <phrase id="a1">
+        <text>По ночам чуть не под самый шлагбаум лезут. Пару очередей дадим — откатятся в бурьян, но к утру снова слышно.</text>
+      </phrase>
+      <phrase id="bye">
+        <text>Бывай.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_dolg_talk_3">
+    <phrase_list>
+      <phrase id="0">
+        <text>Смена длинная, а дождь всё не кончается. Что надо, вольный?</text>
+        <next>q1</next>
+        <next>bye</next>
+      </phrase>
+      <phrase id="q1">
+        <text>Техник ваш сейчас на месте?</text>
+        <next>a1</next>
+      </phrase>
+      <phrase id="a1">
+        <text>Инженер Технолог в ангаре за переборкой, как всегда в железяках копается. Только без дела его не дёргай, он и на своих-то рычит.</text>
+      </phrase>
+      <phrase id="bye">
+        <text>Ясно, пойду.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="bg_dolg_talk_4">
+    <phrase_list>
+      <phrase id="0">
+        <text>Вольным на нашей территории лучше лишних вопросов не задавать. Куда направляешься?</text>
+        <next>q1</next>
+        <next>bye</next>
+      </phrase>
+      <phrase id="q1">
+        <text>По делам к штабу, разрешение есть.</text>
+        <next>a1</next>
+      </phrase>
+      <phrase id="a1">
+        <text>Раз есть — проходи. Только ящики наши не трогай и на посты без надобности не заходи.</text>
+      </phrase>
+      <phrase id="bye">
+        <text>Понял.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+</game_dialogs>

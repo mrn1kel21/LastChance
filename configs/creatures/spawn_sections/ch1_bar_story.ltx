@@ -1,0 +1,167 @@
+; =====================================================================
+; Сюжетные NPC — Глава 1 (Бар)
+; =====================================================================
+[my_npc_barman]:stalker
+character_profile = my_npc_barman
+spec_rank = regular
+community = stalker
+custom_data = scripts\bar\barman.ltx
+story_id = my_npc_barman
+
+[my_npc_valet]:stalker
+character_profile = my_npc_valet
+spec_rank = regular
+community = stalker
+custom_data = scripts\bar\valet.ltx
+story_id = my_npc_valet
+
+[my_npc_pistrun]:stalker
+character_profile = my_npc_pistrun
+spec_rank = regular
+community = stalker
+custom_data = scripts\bar\pistrun.ltx
+
+[tech_bar]:stalker
+character_profile = tech_bar
+spec_rank = regular
+community = stalker
+custom_data = scripts\bar\tech_bar.ltx
+story_id = tech_bar
+
+[my_npc_vintar]:stalker
+character_profile = my_npc_vintar
+spec_rank = regular
+community = stalker
+custom_data = scripts\bar\vintar.ltx
+story_id = my_npc_vintar
+
+[my_npc_poltos]:stalker
+character_profile = my_npc_poltos
+spec_rank = regular
+community = stalker
+custom_data = scripts\bar\poltos.ltx
+story_id = my_npc_poltos
+
+[machine_tech_dolg]:stalker
+character_profile = machine_tech_dolg
+spec_rank = regular
+community = dolg
+custom_data = scripts\bar\tech_dolg.ltx
+story_id = machine_tech_dolg
+
+[my_npc_vereshagin]:stalker
+character_profile = my_npc_vereshagin
+spec_rank = veteran
+community = dolg
+custom_data = scripts\bar\vereshagin.ltx
+story_id = my_npc_vereshagin
+
+[my_npc_tim]:stalker
+character_profile = my_npc_tim
+spec_rank = novice
+community = stalker
+custom_data = scripts\bar\tim.ltx
+story_id = my_npc_tim
+
+[my_npc_vintar_gate]:stalker
+character_profile = my_npc_vintar_gate
+spec_rank = veteran
+community = stalker
+custom_data = scripts\bar\gate_vintar.ltx
+story_id = my_npc_vintar_gate
+
+[my_npc_poltos_gate]:stalker
+character_profile = my_npc_poltos_gate
+spec_rank = regular
+community = stalker
+custom_data = scripts\bar\gate_poltos.ltx
+story_id = my_npc_poltos_gate
+
+[my_npc_tim_gate]:stalker
+character_profile = my_npc_tim_gate
+spec_rank = novice
+community = stalker
+custom_data = scripts\bar\gate_tim.ltx
+story_id = my_npc_tim_gate
+
+; =====================================================================
+; Враги и мародёры
+; =====================================================================
+[my_npc_marauder_1]:stalker
+character_profile = sim_default_bandit_1
+spec_rank = regular
+community = bandit
+custom_data = scripts\bar\marauder.ltx
+
+[my_npc_marauder_2]:stalker
+character_profile = sim_default_bandit_2
+spec_rank = veteran
+community = bandit
+custom_data = scripts\bar\marauder.ltx
+
+; =====================================================================
+; Мутанты (версии без привязки к way_zaton и с mob_home)
+; =====================================================================
+[my_mob_dog_free]:dog_normal
+custom_data = scripts\bar\mob_free.ltx
+
+[my_mob_pseudodog_free]:pseudodog_normal
+custom_data = scripts\bar\mob_free.ltx
+
+[my_mob_snork_free]:snork_weak
+custom_data = scripts\bar\mob_free.ltx
+
+[my_mob_tushkano_free]:tushkano_normal
+custom_data = scripts\bar\mob_free.ltx
+
+[my_mob_dog_raid]:dog_normal
+custom_data = scripts\bar\mob_raid.ltx
+
+[my_mob_snork_raid]:snork_weak
+custom_data = scripts\bar\mob_raid.ltx
+
+[my_mob_tushkano_medusa]:tushkano_normal
+custom_data = scripts\bar\mob_medusa.ltx
+
+[my_mob_dog_tim]:dog_weak
+custom_data = scripts\bar\mob_tim_trial.ltx
+
+[my_mob_dog_perimeter]:dog_weak
+custom_data = scripts\bar\mob_perimeter.ltx
+
+[my_mob_pseudodog_perimeter]:pseudodog_normal
+custom_data = scripts\bar\mob_perimeter.ltx
+
+[my_mob_snork_gate]:snork_weak
+custom_data = scripts\bar\mob_gate_breach.ltx
+
+[my_mob_dog_gate]:dog_normal
+custom_data = scripts\bar\mob_gate_breach.ltx
+
+; =====================================================================
+; Квестовые тайники
+; =====================================================================
+[my_bar_stash_vintar]:inventory_box
+visual = dynamics\devices\dev_rukzak\dev_rukzak
+custom_data = scripts\bar\box_vintar_raid.ltx
+story_id = my_bar_stash_vintar
+
+[my_bar_stash_hangar]:inventory_box
+visual = dynamics\box\box_1b
+custom_data = scripts\bar\box_evidence.ltx
+story_id = my_bar_stash_hangar
+
+[my_bar_stash_roof]:inventory_box
+visual = dynamics\box\box_1a
+custom_data = scripts\bar\box_roof_part.ltx
+story_id = my_bar_stash_roof
+
+[my_bar_stash_tower]:inventory_box
+visual = dynamics\devices\dev_rukzak\dev_rukzak
+custom_data = scripts\bar\box_tower_detector.ltx
+story_id = my_bar_stash_tower
+
+[my_bar_stash_duty]:inventory_box
+visual = dynamics\box\box_metall_01
+custom_data = scripts\bar\box_duty_supplies.ltx
+story_id = my_bar_stash_duty

@@ -1,0 +1,78 @@
+[logic]
+active = {+my_vintar_raid_active -my_vintar_raid_done} nil, {+my_vintar_raid_done -my_vintar_returned} remark@raid_wait, {+my_vintar_ready} remark@ready, remark@idle_sit
+can_select_weapon = {+my_vintar_raid_active -my_vintar_raid_done} true, false
+invulnerable = true
+gather_items_enabled = false
+help_wounded_enabled = false
+corpse_detection_enabled = false
+meet = meet@my_2
+
+[smart_terrains]
+none = true
+
+[remark@idle_sit]
+anim = my_idle_under_sit
+target = pos|257.00,0.0,19.15
+can_select_weapon = false
+meet = meet@my_2
+invulnerable = true
+combat_ignore_cond = true
+combat_ignore_keep_when_attacked = true
+danger = danger@ignore
+gather_items_enabled = false
+help_wounded_enabled = false
+corpse_detection_enabled = false
+on_info = {+my_vintar_raid_active -my_vintar_raid_done} nil, {+my_vintar_ready} remark@ready
+
+[remark@raid_wait]
+anim = guard
+target = story|actor
+can_select_weapon = true
+meet = meet@my_2
+invulnerable = true
+combat_ignore_cond = true
+combat_ignore_keep_when_attacked = true
+danger = danger@ignore
+gather_items_enabled = false
+help_wounded_enabled = false
+corpse_detection_enabled = false
+on_info = {+my_vintar_returned +my_vintar_ready} remark@ready, {+my_vintar_returned} remark@idle_sit
+
+[remark@ready]
+anim = wait
+target = pos|257.22,0.39,19.93
+can_select_weapon = false
+meet = meet@my_2
+invulnerable = true
+combat_ignore_cond = true
+combat_ignore_keep_when_attacked = true
+danger = danger@ignore
+gather_items_enabled = false
+help_wounded_enabled = false
+corpse_detection_enabled = false
+on_info = {+my_vintar_raid_active -my_vintar_raid_done} nil
+
+[danger@ignore]
+ignore_distance = 0
+ignore_distance_corpse = 0
+ignore_distance_sound = 0
+ignore_distance_hit = 0
+
+[meet@my_2]
+use = true
+allow_break = true
+abuse = false
+trade_enable = false
+meet_on_talking = false
+close_distance = 0
+close_anim = nil
+close_victim = nil
+close_snd_distance = 0
+close_snd_hello = nil
+close_snd_bye = nil
+far_distance = 0
+far_anim = nil
+far_snd_distance = 0
+far_snd = nil
+far_victim = nil
+snd_on_use = nil

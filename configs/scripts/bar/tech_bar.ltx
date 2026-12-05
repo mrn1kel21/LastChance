@@ -1,0 +1,45 @@
+[logic]
+active = remark@workshop
+level_spot = mechanic
+can_select_weapon = false
+meet = meet@tech_bar
+
+[smart_terrains]
+none = true
+
+[remark@workshop]
+anim = my_idle_sit
+target = pos|117.32,-5.31,19.23
+meet = meet@tech_bar
+invulnerable = true
+combat_ignore_cond = true
+combat_ignore_keep_when_attacked = true
+danger = danger@ignore
+gather_items_enabled = false
+help_wounded_enabled = false
+corpse_detection_enabled = false
+
+[danger@ignore]
+ignore_distance = 0
+ignore_distance_corpse = 0
+ignore_distance_sound = 0
+ignore_distance_hit = 0
+
+[meet@tech_bar]
+use = true
+allow_break = true
+abuse = false
+trade_enable = true
+meet_on_talking = false
+close_distance = 0
+close_anim = nil
+close_snd_distance = 0
+close_snd_hello = nil
+close_snd_bye = nil
+close_victim = nil
+far_distance = 0
+far_anim = nil
+far_snd_distance = 0
+far_snd = nil
+far_victim = nil
+snd_on_use = nil

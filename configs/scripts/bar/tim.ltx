@@ -1,0 +1,79 @@
+[logic]
+active = {+my_tim_trial_active -my_tim_trial_done} nil, {+my_tim_trial_done -my_tim_returned} remark@tim_trial_wait, {+my_tim_accepted} remark@tim_accepted, remark@tim_idle
+can_select_weapon = {+my_tim_trial_active -my_tim_trial_done} true, false
+invulnerable = true
+gather_items_enabled = false
+help_wounded_enabled = false
+corpse_detection_enabled = false
+meet = meet@tim
+
+[smart_terrains]
+none = true
+
+[remark@tim_idle]
+anim = wait
+target = pos|257.22,0.39,19.93
+can_select_weapon = false
+meet = meet@tim
+invulnerable = true
+combat_ignore_cond = true
+combat_ignore_keep_when_attacked = true
+danger = danger@ignore
+gather_items_enabled = false
+help_wounded_enabled = false
+corpse_detection_enabled = false
+on_info = {+my_tim_trial_active -my_tim_trial_done} nil, {+my_tim_accepted} remark@tim_accepted
+
+[remark@tim_trial_wait]
+anim = guard
+target = story|actor
+can_select_weapon = true
+meet = meet@tim
+invulnerable = true
+combat_ignore_cond = true
+combat_ignore_keep_when_attacked = true
+danger = danger@ignore
+gather_items_enabled = false
+help_wounded_enabled = false
+corpse_detection_enabled = false
+on_info = {+my_tim_returned +my_tim_accepted} remark@tim_accepted, {+my_tim_returned} remark@tim_idle
+
+[remark@tim_accepted]
+anim = my_idle_sit_no_ass
+target = pos|257.22,0.39,19.93
+can_select_weapon = false
+meet = meet@tim
+invulnerable = true
+combat_ignore_cond = true
+combat_ignore_keep_when_attacked = true
+danger = danger@ignore
+gather_items_enabled = false
+help_wounded_enabled = false
+corpse_detection_enabled = false
+on_info = {+my_tim_trial_active -my_tim_trial_done} nil
+
+[danger@ignore]
+ignore_distance = 0
+ignore_distance_corpse = 0
+ignore_distance_sound = 0
+ignore_distance_hit = 0
+
+[meet@tim]
+use = true
+allow_break = true
+abuse = false
+trade_enable = false
+meet_on_talking = false
+meet_dialog = {+my_tim_accepted} my_tim_start_accepted, {+my_tim_refused} my_tim_start_refused, {+my_tim_trial_won} my_tim_start_won, nil
+close_distance = 0
+close_anim = nil
+close_victim = nil
+close_snd_distance = 0
+close_snd_hello = nil
+close_snd_bye = nil
+far_distance = 0
+far_anim = nil
+far_snd_distance = 0
+far_snd = nil
+far_victim = nil
+snd_on_use = nil

@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="windows-1251" ?>
+<string_table>
+
+    <string id="my_duty_pass_name">
+        <text>Жетон-пропуск «Долга»</text>
+    </string>
+    <string id="my_duty_pass_descr">
+        <text>Временный допуск, выданный майором Верещагиным. Даёт право находиться в штабной зоне и обращаться к Инженеру Технологу.</text>
+    </string>
+
+    <string id="my_vintar_debt_paper_name">
+        <text>Долговая расписка Винтаря</text>
+    </string>
+    <string id="my_vintar_debt_paper_descr">
+        <text>Потрёпанная расписка из южного тайника Радиона с отметкой Бороды, что долг закрыт старым хабаром.</text>
+    </string>
+
+    <string id="my_vintar_bolt_part_name">
+        <text>Затворная группа для ВСС</text>
+    </string>
+    <string id="my_vintar_bolt_part_descr">
+        <text>Притёртая затворная рама с бойком под калибр 9x39. Без неё «Винторез» Винтаря не стреляет.</text>
+    </string>
+
+    <string id="my_valet_detector_broken_name">
+        <text>Разряженный детектор Полтоса</text>
+    </string>
+    <string id="my_valet_detector_broken_descr">
+        <text>Самодельный прибор из южмашевских плат, пролежавший на вышке. Батарея мертва, контакты окислились — нужно отнести Инженеру Технологу на перепайку.</text>
+    </string>
+
+    <string id="my_valet_detector_fixed_name">
+        <text>Откалиброванный детектор Полтоса</text>
+    </string>
+    <string id="my_valet_detector_fixed_descr">
+        <text>Самодельный детектор Коли, перебранный и настроенный Инженером Технологом. Работает стабильно — можно возвращать владельцу.</text>
+    </string>
+
+    <string id="my_duty_supplies_pack_name">
+        <text>Контейнер со склада «Долга»</text>
+    </string>
+    <string id="my_duty_supplies_pack_descr">
+        <text>Опечатанный ящик с перевязочным материалом и патронами, похищенный ночью из штабных шкафов майора Верещагина.</text>
+    </string>
+
+    <string id="my_bar_evidence_note_name">
+        <text>Складская накладная</text>
+    </string>
+    <string id="my_bar_evidence_note_descr">
+        <text>Потрёпанная товарно-расходная накладная с печатью списания брака. На обороте листа виднеются чьи-то пометки, сделанные от руки.\n\n%c[255,235,200,115][ПКМ — Использовать, чтобы изучить документ]%c[default]</text>
+    </string>
+
+    <string id="my_shadow_map_note_name">
+        <text>Записка об обходной тропе</text>
+    </string>
+    <string id="my_shadow_map_note_descr">
+        <text>Набросок западного оврага на окраине Ростка от Бороды и Валета.</text>
+    </string>
+
+    <string id="my_vintar_box_locked_tip">
+        <text>Ящик опечатан Бородой за долги Винтаря</text>
+    </string>
+
+    <string id="my_task_duty_investigation_name">
+        <text>Пропажа со склада «Долга»</text>
+    </string>
+    <string id="my_task_duty_investigation_text">
+        <text>Обыскать крышу старого южного поста и найти похищенный контейнер со снабжением для майора Верещагина.</text>
+    </string>
+    <string id="my_task_duty_investigation_return_text">
+        <text>Контейнер со снабжением найден. Вернуть его майору Верещагину в штаб «Долга».</text>
+    </string>
+
+    <string id="my_task_vintar_debt_raid_text">
+        <text>Схрон зачищен, расписка найдена. Поговорить с Винтарём и предъявить её, чтобы закрыть вопрос с долгом.</text>
+    </string>
+    <string id="my_task_vintar_debt_invest_text">
+        <text>Складская накладная найдена. Показать её Бороде, чтобы снять долг с Винтаря.</text>
+    </string>
+
+    <string id="my_task_vintar_kit_return_text">
+        <text>Затворная группа найдена. Отнести деталь Токарю в подсобку Бара для сборки «Винтореза».</text>
+    </string>
+
+    <string id="my_task_poltos_detector_valet_text">
+        <text>Детектор Коли остался в залоге у Валета. Поговорить с Валетом в баре и выведать, где он держит прибор.</text>
+    </string>
+    <string id="my_task_poltos_detector_search_text">
+        <text>Валет спрятал детектор на северной вышке. Найти рюкзак и забрать прибор.</text>
+    </string>
+    <string id="my_task_poltos_detector_repair_text">
+        <text>Детектор с вышки оказался разряжен. Отнести его на калибровку Инженеру Технологу.</text>
+    </string>
+    <string id="my_task_poltos_detector_return_text">
+        <text>Детектор откалиброван и работает. Отдать прибор Коле Полтосу в баре.</text>
+    </string>
+
+    <string id="my_task_tim_check_won_text">
+        <text>Тим не струсил в перестрелке со стаей. Поговорить с ним насчёт похода.</text>
+    </string>
+
+    <string id="my_task_tim_check_dog_text">
+        <text>Тим завалил первого пса. Добить остаток стаи у северо-западного костра.</text>
+    </string>
+
+    <string id="my_task_tim_check_won_text">
+        <text>Тим не струсил в перестрелке со стаей. Поговорить с ним насчёт похода.</text>
+    </string>
+
+    <string id="my_task_tech_psy_return_text">
+        <text>Точный инструмент найден. Отнести его Инженеру Технологу в ангар.</text>
+    </string>
+    <string id="my_task_tech_psy_wait_text">
+        <text>Инженер Технолог собирает шлем с пси-защитой. Нужно подождать около трёх часов и зайти позже.</text>
+    </string>
+    <string id="my_task_tech_psy_ready_text">
+        <text>Защита собрана. Забрать тактический шлем и блокаду у Инженера Технолога.</text>
+    </string>
+
+    <string id="my_task_bar_departure_go_text">
+        <text>Прорыв мутантов отбит. Поговорить с Винтарём у Северных ворот, чтобы двинуться в Рыжий лес.</text>
+    </string>
+
+</string_table>

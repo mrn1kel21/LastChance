@@ -1,0 +1,333 @@
+-- =====================================================================
+-- ch1_world.script
+-- Оживление мира Бара (Глава 1):
+-- 1. Наполнение тайников на локации (inventory_box_0001..0003)
+-- 2. Бродячие собаки и псевдособаки за периметром (респаун через 3–5 ч)
+-- 3. Динамическая случайная погода
+-- 4. Динамические ПДА-новости и рупор Долга
+-- =====================================================================
+
+local dbg          = mod_utils.dbg
+local seed_once    = mod_utils.seed_once
+local sound_exists = mod_utils.sound_exists
+local is_se_alive  = mod_utils.is_se_alive
+
+local PERIM_DOG_POS       = { x = 211.01, y = 2.12, z = -95.42, lvid = 26158, gvid = 3 }
+local PERIM_VEC           = vector():set(PERIM_DOG_POS.x, PERIM_DOG_POS.y, PERIM_DOG_POS.z)
+local PERIM_TARGET_COUNT  = 3
+local PERIM_RESPAWN_MIN_S = 10800 -- 3 игровых часа
+local PERIM_RESPAWN_MAX_S = 18000 -- 5 игровых часов
+
+local LOUDSPEAKER_POS = vector():set(215.0, 11.0, 95.0)
+
+-- ---------------------------------------------------------------------
+-- 1. НАПОЛНЕНИЕ ВСТРОЕННЫХ ТАЙНИКОВ И ЯЩИКА ВИНТАРЯ
+-- ---------------------------------------------------------------------
+local stashes_checked = false
+
+local function init_world_stashes()
+    if stashes_checked or db.actor == nil then return end
+    if has_alife_info("my_world_stashes_filled") then
+        stashes_checked = true
+        return
+    end
+    stashes_checked = true
+    db.actor:give_info_portion("my_world_stashes_filled")
+
+    local fill_plan = {
+        level_prefix_inventory_box_0001 = { "medkit", "ammo_9x19_fmj", "vodka" },
+        level_prefix_inventory_box_0002 = { "medkit_army", "drug_psy_blockade", "ammo_5.45x39_ap", "grenade_rgd5" },
+        level_prefix_inventory_box_0003 = { "ammo_9x39_ap", "ammo_9x39_ap", "bandage", "conserva" },
+    }
+
+    for id = 0, 65534 do
+        local se = alife():object(id)
+        if se then
+            local items = fill_plan[se:name()]
+            if items then
+                for _, sect in ipairs(items) do
+                    alife():create(sect, se.position, se.m_level_vertex_id, se.m_game_vertex_id, se.id)
+                end
+                dbg("CH1_WORLD: filled box [%s]", se:name())
+            end
+        end
+    end
+end
+
+-- ---------------------------------------------------------------------
+-- 2. СЛУЧАЙНАЯ ДИНАМИЧЕСКАЯ ПОГОДА НА ЛОКАЦИИ
+-- ---------------------------------------------------------------------
+local weather_synced = false
+
+local function init_random_weather()
+    if weather_synced or db.actor == nil then return end
+    weather_synced = true
+
+    local wm = level_weathers and level_weathers.get_weather_manager and level_weathers.get_weather_manager()
+    if not wm or not wm.select_weather then return end
+
+    local graphs = ini_file("environment\\dynamic_weather_graphs.ltx")
+    if not graphs or not graphs:section_exist("dynamic_default") then return end
+
+    local cur = nil
+    if wm.weather_list and xr_logic and xr_logic.pick_section_from_condlist then
+        local ok, res = pcall(xr_logic.pick_section_from_condlist, db.actor, db.actor, wm.weather_list)
+        if ok then cur = res end
+    end
+
+    local is_dynamic = (type(cur) == "string" and cur ~= "" and graphs:section_exist(cur))
+    if not is_dynamic then
+        wm.weather_list = xr_logic.parse_condlist(db.actor, level.name(), "weather", "dynamic_default")
+        local is_first = not has_alife_info("my_weather_inited")
+        if is_first then
+            db.actor:give_info_portion("my_weather_inited")
+        end
+        pcall(function() wm:select_weather(is_first) end)
+        dbg("CH1_WORLD: random weather [dynamic_default] activated (forced=%s)", tostring(is_first))
+    end
+end
+
+-- ---------------------------------------------------------------------
+-- 3. БРОДЯЧИЕ МУТАНТЫ ЗА ПЕРИМЕТРОМ (СОБАКИ + ПСЕВДОСОБАКИ, ТАЙМЕР 3-5 Ч)
+-- ---------------------------------------------------------------------
+local perim_dogs = nil
+local next_perim_t = 0
+
+local function save_perim_dogs()
+    if not db.actor or not perim_dogs then return end
+    local t = {}
+    for _, id in ipairs(perim_dogs) do
+        t[#t + 1] = tostring(id)
+    end
+    xr_logic.pstor_store(db.actor, "my_perim_dogs", table.concat(t, ","))
+end
+
+local function load_perim_dogs()
+    perim_dogs = {}
+    if not db.actor then return end
+    local raw = xr_logic.pstor_retrieve(db.actor, "my_perim_dogs", "")
+    if type(raw) == "string" and raw ~= "" then
+        for num_str in string.gmatch(raw, "%d+") do
+            local id = tonumber(num_str)
+            if id then perim_dogs[#perim_dogs + 1] = id end
+        end
+    end
+end
+
+local function set_perim_respawn_timer()
+    if not db.actor then return end
+    seed_once()
+    local y, m, d, h, mn, s = game.get_game_time():get()
+    local stamp = string.format("%d:%d:%d:%d:%d:%d", y, m, d, h, mn, s)
+    local wait_s = math.random(PERIM_RESPAWN_MIN_S, PERIM_RESPAWN_MAX_S)
+    xr_logic.pstor_store(db.actor, "my_perim_kill_t", stamp)
+    xr_logic.pstor_store(db.actor, "my_perim_wait_s", wait_s)
+end
+
+local function is_perim_respawn_ready()
+    if not db.actor then return false end
+    local stamp = xr_logic.pstor_retrieve(db.actor, "my_perim_kill_t", "")
+    local wait_s = xr_logic.pstor_retrieve(db.actor, "my_perim_wait_s", 0)
+    if type(stamp) ~= "string" or stamp == "" or wait_s <= 0 then
+        return false
+    end
+    local y, m, d, h, mn, s = string.match(stamp, "^(%d+):(%d+):(%d+):(%d+):(%d+):(%d+)$")
+    if not y then return false end
+    local kill_t = game.CTime()
+    kill_t:set(tonumber(y), tonumber(m), tonumber(d), tonumber(h), tonumber(mn), tonumber(s), 0)
+    return game.get_game_time():diffSec(kill_t) >= wait_s
+end
+
+local function pick_perim_section(is_pseudo, has_path)
+    local sys = system_ini()
+    local sect
+    if is_pseudo then
+        sect = has_path and "my_mob_pseudodog_perimeter" or "my_mob_pseudodog_free"
+        if sys:section_exist(sect) then return sect end
+        if sys:section_exist("pseudodog_normal") then return "pseudodog_normal" end
+    end
+    sect = has_path and "my_mob_dog_perimeter" or "my_mob_dog_free"
+    return sect
+end
+
+local function update_perimeter_mobs()
+    local now = time_global()
+    if now < next_perim_t then return end
+    next_perim_t = now + 15000
+
+    if not perim_dogs then
+        load_perim_dogs()
+    end
+
+    local alive = 0
+    local pseudo_alive = 0
+    local changed = false
+    for i = #perim_dogs, 1, -1 do
+        local id = perim_dogs[i]
+        local se = alife():object(id)
+        local obj = level.object_by_id(id)
+        if se and is_se_alive(se) and (not obj or obj:alive()) then
+            alive = alive + 1
+            if string.find(se:section_name(), "pseudodog") then
+                pseudo_alive = pseudo_alive + 1
+            end
+        else
+            table.remove(perim_dogs, i)
+            changed = true
+        end
+    end
+
+    if changed then
+        save_perim_dogs()
+    end
+
+    if has_alife_info("my_chapter1_complete") then return end
+
+    local inited = xr_logic.pstor_retrieve(db.actor, "my_perim_inited", 0) == 1
+    local should_spawn = false
+
+    if not inited then
+        should_spawn = true
+        xr_logic.pstor_store(db.actor, "my_perim_inited", 1)
+    elseif alive < PERIM_TARGET_COUNT then
+        local has_timer = xr_logic.pstor_retrieve(db.actor, "my_perim_kill_t", "") ~= ""
+        if changed or not has_timer then
+            -- Сбрасываем таймер при каждой гибели мутанта из стаи
+            set_perim_respawn_timer()
+        elseif is_perim_respawn_ready() and db.actor:position():distance_to(PERIM_VEC) > 25.0 then
+            should_spawn = true
+        end
+    end
+
+    if should_spawn and alive < PERIM_TARGET_COUNT then
+        seed_once()
+        local ok_p, has_path = pcall(function() return level.patrol_path_exists("my_perimeter_home") end)
+        has_path = ok_p and has_path or false
+
+        local need = PERIM_TARGET_COUNT - alive
+        for _ = 1, need do
+            local spawn_pseudo = false
+            if pseudo_alive == 0 then
+                spawn_pseudo = true
+            elseif pseudo_alive < 2 and math.random() < 0.3 then
+                spawn_pseudo = true
+            end
+            local sect = pick_perim_section(spawn_pseudo, has_path)
+            local p = vector():set(
+                PERIM_DOG_POS.x + math.random(-5, 5),
+                PERIM_DOG_POS.y,
+                PERIM_DOG_POS.z + math.random(-5, 5)
+            )
+            local lv = PERIM_DOG_POS.lvid
+            pcall(function()
+                local v = level.vertex_id(p)
+                if v and v < 4294967295 then lv = v end
+            end)
+            local se = alife():create(sect, p, lv, PERIM_DOG_POS.gvid)
+            if se then
+                perim_dogs[#perim_dogs + 1] = se.id
+                if string.find(sect, "pseudodog") then
+                    pseudo_alive = pseudo_alive + 1
+                end
+            end
+        end
+        save_perim_dogs()
+        xr_logic.pstor_store(db.actor, "my_perim_kill_t", "")
+        xr_logic.pstor_store(db.actor, "my_perim_wait_s", 0)
+        dbg("CH1_WORLD: spawned perimeter pack (size=%d, pseudo=%d)", #perim_dogs, pseudo_alive)
+    end
+end
+
+-- ---------------------------------------------------------------------
+-- 4. ПДА-НОВОСТИ И СЛУЧАЙНАЯ БОЛТОВНЯ ПО СЕТИ СТАЛКЕРОВ
+-- ---------------------------------------------------------------------
+local next_news_t = 0
+local news_pool = {
+    { sender = "Бармен Борода", text = "Парни, у кого термос опустел — заходите к стойке, заварю свежего чаю перед ходкой." },
+    { sender = "Патруль Долга", text = "На южной окраине снова слышно собак. Без дела за бетонный периметр не выходите." },
+    { sender = "Инженер Технолог", text = "У южных развалин за постом фонит электрой. Кто пойдёт туда — запаситесь болтами." },
+    { sender = "Сталкер Серый", text = "Говорят, Валет опять в баре кости раскинул. Обыграть его можно, но осторожнее со ставками." },
+    { sender = "Верещагин",     text = "Складские шкафы проверяем каждые два часа. Порядок на базе — залог жизни." },
+}
+
+local function update_pda_news()
+    local now = time_global()
+    if next_news_t == 0 then
+        next_news_t = now + 90000
+        return
+    end
+    if now < next_news_t then return end
+    next_news_t = now + math.random(120000, 210000)
+
+    if db.actor:is_talking() then return end
+    seed_once()
+    local msg = news_pool[math.random(#news_pool)]
+    pcall(function()
+        db.actor:give_game_news(msg.sender, msg.text, "ui_iconsTotal_grouping", 0, 7000, 0)
+    end)
+end
+
+-- ---------------------------------------------------------------------
+-- 5. РУПОР ДОЛГА (3D-ОБЪЯВЛЕНИЯ С ВЫШКИ)
+-- ---------------------------------------------------------------------
+local speaker_snd = nil
+local next_speaker_t = 0
+local speaker_files = {
+    "characters_voice\\scenario\\bar\\barman\\barman_1",
+    "characters_voice\\scenario\\zaton\\zat_b29_stalker_rivalry_1",
+}
+
+local function update_loudspeaker()
+    local now = time_global()
+    if speaker_snd then
+        if not speaker_snd:playing() then
+            speaker_snd = nil
+        end
+        return
+    end
+    if next_speaker_t == 0 then
+        next_speaker_t = now + 45000
+        return
+    end
+    if now < next_speaker_t then return end
+    next_speaker_t = now + math.random(75000, 130000)
+
+    local d = db.actor:position():distance_to(LOUDSPEAKER_POS)
+    if d > 65 or db.actor:is_talking() then return end
+
+    for _, path in ipairs(speaker_files) do
+        if sound_exists(path) then
+            local ok, snd = pcall(function()
+                local s = sound_object(path)
+                s.volume = 0.7
+                s:play_at_pos(db.actor, LOUDSPEAKER_POS, 0, sound_object.s3d)
+                return s
+            end)
+            if ok and snd then
+                speaker_snd = snd
+                break
+            end
+        end
+    end
+end
+
+-- ---------------------------------------------------------------------
+-- ЕДИНЫЙ UPDATE
+-- ---------------------------------------------------------------------
+function update()
+    if db.actor == nil then return end
+    if ch1_intro and not ch1_intro.is_scene_started() then return end
+
+    init_world_stashes()
+    init_random_weather()
+    pcall(update_perimeter_mobs)
+    pcall(update_pda_news)
+    pcall(update_loudspeaker)
+end
+
+function on_destroy()
+    if speaker_snd then
+        pcall(function() speaker_snd:stop() end)
+        speaker_snd = nil
+    end
+end

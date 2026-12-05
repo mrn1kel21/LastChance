@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="windows-1251" ?>
+<string_table>
+
+    <string id="my_thermos_tea_name">
+        <text>Термос Бороды с горячим чаем</text>
+    </string>
+    <string id="my_thermos_tea_descr">
+        <text>Старый термос с крепким чаем от Бороды. Хватает на пять глотков, согревает и быстро восстанавливает силы. Пустой термос можно заправить заново в Баре.</text>
+    </string>
+
+    <string id="my_task_art_medusa_name">
+        <text>«Медуза» из южного оврага</text>
+    </string>
+    <string id="my_task_art_medusa_text">
+        <text>Добыть артефакт «Медуза» в аномальном поле за промзоной и принести Бороде в бар.</text>
+    </string>
+
+    <string id="my_task_talk_boroda_name">
+        <text>Разговор с Бородой</text>
+    </string>
+    <string id="my_task_talk_boroda_text">
+        <text>Расспросить Бороду за стойкой о заказе «Долга» на Рыжий лес и о своих долгах.</text>
+    </string>
+
+    <string id="my_task_meet_vereshagin_name">
+        <text>Встреча с майором Верещагиным</text>
+    </string>
+    <string id="my_task_meet_vereshagin_text">
+        <text>Спуститься в штаб «Долга» к майору Верещагину, когда Борода закроет счёт и поручится за меня.</text>
+    </string>
+
+    <string id="my_task_recruit_vintar_name">
+        <text>Договориться с Винтарём</text>
+    </string>
+    <string id="my_task_recruit_vintar_text">
+        <text>Убедить Радиона «Винтаря» пойти проводником в Рыжий лес и помочь ему подготовиться к выходу.</text>
+    </string>
+
+    <string id="my_task_vintar_debt_name">
+        <text>Долг Винтаря перед Бородой</text>
+    </string>
+    <string id="my_task_vintar_debt_text">
+        <text>Уладить вопрос с долгом Радиона перед Бородой, чтобы тот снял замок с его ящика в подсобке.</text>
+    </string>
+
+    <string id="my_task_vintar_kit_name">
+        <text>Затвор для «Винтореза»</text>
+    </string>
+    <string id="my_task_vintar_kit_text">
+        <text>Найти затворную группу для ВСС Радиона и договориться с Токарем в подсобке Бара о сборке.</text>
+    </string>
+
+    <string id="my_task_poltos_detector_name">
+        <text>Детектор для Полтоса</text>
+    </string>
+    <string id="my_task_poltos_detector_text">
+        <text>Поговорить с Колей Полтосом в баре насчёт его самодельного детектора.</text>
+    </string>
+
+    <string id="my_task_tim_check_name">
+        <text>Судьба новичка Тима</text>
+    </string>
+    <string id="my_task_tim_check_text">
+        <text>Решить, стоит ли брать молодого сталкера Тима в отряд для выхода в Рыжий лес.</text>
+    </string>
+
+    <string id="my_task_visit_tech_name">
+        <text>Защита от пси-излучения</text>
+    </string>
+    <string id="my_task_visit_tech_text">
+        <text>Обратиться к Инженеру Технологу на базе «Долга» за защитным шлемом и препаратами от пси-поля.</text>
+    </string>
+
+    <string id="my_task_tech_psy_name">
+        <text>Снаряжение у Инженера Технолога</text>
+    </string>
+    <string id="my_task_tech_psy_text">
+        <text>Добыть точный инструмент в южном аномальном поле и принести его Инженеру Технологу.</text>
+    </string>
+
+    <string id="my_task_farewell_boroda_name">
+        <text>Прощание с Бородой</text>
+    </string>
+    <string id="my_task_farewell_boroda_text">
+        <text>Группа и защита готовы. Попрощаться с Бородой в Баре и выдвигаться к Северным воротам.</text>
+    </string>
+
+    <string id="my_task_bar_departure_name">
+        <text>Сбор у Северных ворот</text>
+    </string>
+    <string id="my_task_bar_departure_text">
+        <text>Встретиться с Винтарём и остальной группой у Северных ворот перед выходом в Рыжий лес.</text>
+    </string>
+
+</string_table>

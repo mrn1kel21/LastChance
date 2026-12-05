@@ -1,0 +1,401 @@
+-- =====================================================================
+-- ch1_intro.script
+-- Интро-сцена Главы 1 (пробуждение в Баре, титр, выход Полтоса и диалог).
+-- =====================================================================
+
+local dbg             = mod_utils.dbg
+local find_by_section = mod_utils.find_by_section
+
+local INTRO_ENABLED     = true
+local ANIM_FILE         = "camera_effects\\cutscene_nachalo5.anm"
+local ANIM_MS           = 9000
+local INTRO_TIMEOUT_MS  = 45000
+local LOOK_X, LOOK_Z    = 124.43, 28.64
+local START_DELAY_MS    = 250
+local START_DELAY_TICKS = 20
+local TURN_TAU_MS       = 700
+local TURN_RAMP_MS      = 500
+
+local GUEST_SECTION     = "my_npc_poltos"
+local GUEST_FALLBACK_X  = 122.35
+local GUEST_FALLBACK_Z  = 36.23
+local GUEST_STOP_X      = 131.44
+local GUEST_STOP_Z      = 28.21
+local INFO_ARRIVED      = "my_poltos_arrived"
+local INFO_DONE         = "my_intro_done"
+
+local WEAPON_RESTORE_DELAY_MS = 1000
+local DIALOG_TRIES            = 5
+local DIALOG_RETRY_MS         = 800
+local STALL_MS                = 10000
+local STALL_MOVE              = 0.3
+
+local UI_CFG = {
+    xml_file          = "my_blink.xml",
+    blink_enabled     = true,
+    blink_texture     = "ui\\my_black",
+    blink_keys        = {
+        { 0,    255 },
+        { 1200, 255 },
+        { 2400, 150 },
+        { 3000, 150 },
+        { 3800, 235 },
+        { 4400, 235 },
+        { 6800, 0   },
+    },
+    title_enabled     = true,
+    title_force_color = false,
+    title_id          = "my_chapter_title",
+    title_fallback    = "\195\235\224\226\224 1: \205\224\247\224\235\238",
+    title_pause_ms    = 600,
+    title_keys        = {
+        { 0,    0   },
+        { 500,  0   },
+        { 1900, 255 },
+        { 3400, 255 },
+        { 4800, 0   },
+    },
+}
+
+local scene_started = false
+local ui_state      = nil
+local err_next      = {}
+
+local intro = {
+    step = 0, t0 = 0, t_wait = nil, t_fin = 0, ticks = 0, t_unblock = 0,
+    t_title = 0, t_hud = 0, no_talk_since = nil,
+    tries = 0, t_try = 0, talked = false,
+    stall_pos = nil, stall_t = 0, stall_logged = false,
+    guest_id = nil, yaw = nil, last_t = nil, turn_t0 = nil, prev_slot = nil,
+}
+
+function is_scene_started()
+    return (not INTRO_ENABLED) or scene_started or has_alife_info(INFO_DONE)
+end
+
+local function find_guest()
+    if intro.guest_id then
+        local o = level.object_by_id(intro.guest_id)
+        if o then return o end
+    end
+    local id = find_by_section(GUEST_SECTION)
+    if id then
+        intro.guest_id = id
+        return level.object_by_id(id)
+    end
+    return nil
+end
+
+local function wrap_angle(a)
+    local two_pi = 2 * math.pi
+    while a > math.pi do a = a - two_pi end
+    while a < -math.pi do a = a + two_pi end
+    return a
+end
+
+local function set_yaw(a)
+    intro.yaw = a
+    db.actor:set_actor_direction(a)
+end
+
+local function yaw_to(x, z)
+    local pp = db.actor:position()
+    local dir = vector():set(x - pp.x, 0, z - pp.z)
+    return -dir:getH()
+end
+
+local function face_point(x, z)
+    set_yaw(yaw_to(x, z))
+end
+
+local function face_point_smooth(x, z, now)
+    local target = yaw_to(x, z)
+    if intro.yaw == nil then set_yaw(target); return end
+    if intro.turn_t0 == nil then intro.turn_t0 = now end
+
+    local dt = now - (intro.last_t or now)
+    if dt < 0 then dt = 0 end
+
+    local k = 1 - math.exp(-dt / TURN_TAU_MS)
+    local ramp = (now - intro.turn_t0) / TURN_RAMP_MS
+    if ramp > 1 then ramp = 1 end
+    k = k * ramp * ramp
+
+    local d = wrap_angle(target - intro.yaw)
+    set_yaw(intro.yaw + d * k)
+end
+
+local function face_guest_smooth(now)
+    local g = find_guest()
+    if g then
+        local p = g:position()
+        face_point_smooth(p.x, p.z, now)
+    else
+        face_point_smooth(GUEST_FALLBACK_X, GUEST_FALLBACK_Z, now)
+    end
+end
+
+local function guest_stalled(now)
+    local g = find_guest()
+    if not g then intro.stall_pos = nil; return false end
+    local p = g:position()
+
+    if intro.stall_pos == nil then
+        intro.stall_pos = vector():set(p.x, p.y, p.z)
+        intro.stall_t = now
+        return false
+    end
+    if intro.stall_pos:distance_to(p) > STALL_MOVE then
+        intro.stall_pos:set(p.x, p.y, p.z)
+        intro.stall_t = now
+        return false
+    end
+    if now - intro.stall_t < STALL_MS then return false end
+
+    if not intro.stall_logged then
+        intro.stall_logged = true
+        local dx, dz = p.x - GUEST_STOP_X, p.z - GUEST_STOP_Z
+        local st = db.storage and db.storage[g:id()]
+        dbg("INTRO: guest stalled at (%.2f, %.2f, %.2f); to actor %.2f m, to stop point %.2f m; scheme=%s section=%s",
+            p.x, p.y, p.z, p:distance_to(db.actor:position()), math.sqrt(dx * dx + dz * dz),
+            tostring(st and st.active_scheme), tostring(st and st.active_section))
+    end
+    return true
+end
+
+local function valid_slot(s)
+    return s ~= nil and s >= 0 and s <= 20
+end
+
+local function remember_weapon()
+    local ok, s = pcall(function() return db.actor:active_slot() end)
+    if ok and valid_slot(s) then intro.prev_slot = s end
+end
+
+local function unblock_weapon()
+    pcall(function() db.actor:restore_weapon() end)
+end
+
+local function draw_weapon()
+    local slot = intro.prev_slot
+    if slot == nil then
+        for _, s in ipairs({ 2, 1, 0 }) do
+            local ok, it = pcall(function() return db.actor:item_in_slot(s) end)
+            if ok and it then slot = s; break end
+        end
+    end
+    if slot ~= nil then
+        pcall(function() db.actor:activate_slot(slot) end)
+    end
+end
+
+local function try_dialog(now)
+    intro.tries = intro.tries + 1
+    intro.t_try = now
+    local npc = find_guest()
+    if not npc then
+        dbg("INTRO: dialog try %d: guest not found", intro.tries)
+        return
+    end
+    pcall(function()
+        npc:enable_talk()
+        if not has_alife_info("my_intro_talk_poltos") then
+            npc:set_start_dialog("my_dlg_poltos_intro")
+            local st = db.storage[npc:id()]
+            if st and st.meet and st.meet.meet_manager then
+                st.meet.meet_manager.startdialog = "my_dlg_poltos_intro"
+            end
+        end
+        npc:allow_break_talk_dialog(false)
+    end)
+    local ok, err = pcall(function() db.actor:run_talk_dialog(npc, true) end)
+    dbg("INTRO: dialog try %d", intro.tries)
+    if not ok then dbg("INTRO: dialog try %d ERROR: %s", intro.tries, tostring(err)) end
+end
+
+local function force_guest_counter()
+    local g = find_guest()
+    if not g then return end
+    pcall(function()
+        local target_pos = vector():set(GUEST_STOP_X, -4.82, GUEST_STOP_Z)
+        if g:position():distance_to(target_pos) > 0.5 then
+            g:set_npc_position(target_pos)
+        end
+        local st = db.storage[g:id()]
+        if st and st.ini then
+            xr_logic.switch_to_section(g, st.ini, "remark@counter")
+        end
+    end)
+    if not has_alife_info(INFO_ARRIVED) then db.actor:give_info_portion(INFO_ARRIVED) end
+end
+
+local function intro_finish(start_dialog, reason)
+    local g = find_guest()
+    if g then
+        local p = g:position()
+        local st = db.storage and db.storage[g:id()]
+        dbg("INTRO: finish (%s): guest (%.2f, %.2f, %.2f), to actor %.2f m; scheme=%s",
+            tostring(reason), p.x, p.y, p.z, p:distance_to(db.actor:position()), tostring(st and st.active_scheme))
+    end
+    pcall(level.enable_input)
+    pcall(level.show_indicators)
+    if not has_alife_info(INFO_DONE) then db.actor:give_info_portion(INFO_DONE) end
+
+    local now = time_global()
+    intro.t_fin = now
+    intro.step = 3
+
+    if start_dialog then
+        try_dialog(now)
+    else
+        force_guest_counter()
+        intro.tries = DIALOG_TRIES
+    end
+end
+
+local function guest_yaw_diff()
+    local g = find_guest()
+    local gx, gz = GUEST_FALLBACK_X, GUEST_FALLBACK_Z
+    if g then
+        local p = g:position()
+        gx, gz = p.x, p.z
+    end
+    return math.abs(wrap_angle(yaw_to(gx, gz) - (intro.yaw or yaw_to(LOOK_X, LOOK_Z))))
+end
+
+local function intro_update()
+    if not INTRO_ENABLED or intro.step >= 5 then return end
+    if intro.step < 3 and has_alife_info(INFO_DONE) then
+        scene_started = true
+        if ui_state then ui_state.done = true end
+        intro.step = 5
+        return
+    end
+    local now = time_global()
+
+    if intro.step == 0 then
+        intro.ticks = intro.ticks + 1
+        if intro.t_wait == nil then intro.t_wait = now end
+        if now - intro.t_wait < START_DELAY_MS then return end
+        if intro.ticks < START_DELAY_TICKS then return end
+
+        remember_weapon()
+        face_point(LOOK_X, LOOK_Z)
+        pcall(level.disable_input)
+        pcall(level.hide_indicators_safe)
+        pcall(function() db.actor:hide_weapon() end)
+        intro.t_title = now
+        intro.t_hud = now
+        intro.step = 2
+
+    elseif intro.step == 2 then
+        face_point(LOOK_X, LOOK_Z)
+        if now - intro.t_hud >= 1000 then
+            intro.t_hud = now
+            pcall(level.disable_input)
+            pcall(level.hide_indicators_safe)
+        end
+        if now - intro.t_title >= mod_ui_effects.title_total_ms(UI_CFG) then
+            scene_started = true
+            level.add_cam_effector(ANIM_FILE, 4001, false, "")
+            intro.t0 = now
+            intro.last_t = now
+            intro.step = 1
+        end
+
+    elseif intro.step == 1 then
+        local t = now - intro.t0
+        local arrived = has_alife_info(INFO_ARRIVED)
+        local reason = "signal"
+
+        if t < ANIM_MS then
+            face_point(LOOK_X, LOOK_Z)
+            intro.turn_t0 = nil
+        else
+            face_guest_smooth(now)
+            if not arrived and guest_stalled(now) then
+                arrived, reason = true, "stalled"
+                force_guest_counter()
+            end
+        end
+        intro.last_t = now
+
+        local turned = false
+        if t >= ANIM_MS then
+            local diff = guest_yaw_diff()
+            turned = (diff < 0.08) or (intro.turn_t0 ~= nil and (now - intro.turn_t0) >= 2500)
+        end
+
+        if arrived and turned then
+            intro_finish(true, reason)
+        elseif t >= INTRO_TIMEOUT_MS then
+            dbg("INTRO: timeout, finishing without dialog")
+            intro_finish(false, "timeout")
+        end
+
+    elseif intro.step == 3 then
+        local t_talk, t_ui = false, false
+        pcall(function() t_talk = db.actor:is_talking() end)
+        pcall(function() t_ui = (level.main_input_receiver() ~= nil) end)
+        local talking = t_talk or t_ui
+
+        if talking then
+            intro.no_talk_since = nil
+            if not intro.talked then
+                intro.talked = true
+            end
+            if (now - intro.t_fin) < 180000 then return end
+        elseif intro.talked then
+            intro.no_talk_since = intro.no_talk_since or now
+            if now - intro.no_talk_since < 700 then return end
+        end
+
+        if not intro.talked and intro.tries < DIALOG_TRIES then
+            if now - intro.t_try >= DIALOG_RETRY_MS then try_dialog(now) end
+            return
+        end
+
+        if now - intro.t_fin < WEAPON_RESTORE_DELAY_MS then return end
+        unblock_weapon()
+        intro.t_unblock = now
+        intro.step = 4
+
+    elseif intro.step == 4 then
+        if now - intro.t_unblock < 600 then return end
+        draw_weapon()
+        intro.step = 5
+    end
+end
+
+function update()
+    if db.actor == nil or not INTRO_ENABLED then return end
+
+    if not ui_state and mod_ui_effects then
+        ui_state = mod_ui_effects.create(UI_CFG)
+    end
+
+    if intro.step < 5 then
+        local ok_in, err_in = pcall(intro_update)
+        if not ok_in and time_global() > (err_next["intro"] or 0) then
+            err_next["intro"] = time_global() + 5000
+            dbg("INTRO ERROR: %s", tostring(err_in))
+        end
+    end
+
+    if UI_CFG.blink_enabled and ui_state and not ui_state.done then
+        local ok_bl, err_bl = pcall(mod_ui_effects.update, ui_state, intro.step, intro.t0, intro.t_title, INFO_DONE)
+        if not ok_bl then
+            mod_ui_effects.hide_all(ui_state)
+            if time_global() > (err_next["blink"] or 0) then
+                err_next["blink"] = time_global() + 5000
+                dbg("BLINK ERROR: %s", tostring(err_bl))
+            end
+        end
+    end
+end
+
+function on_destroy()
+    if ui_state and mod_ui_effects then
+        mod_ui_effects.hide_all(ui_state)
+    end
+end

@@ -1,0 +1,238 @@
+-- =====================================================================
+-- mod_anims.script
+-- Кастомные состояния тела (state_lib) и списки анимаций
+-- (state_mgr_animation_list). Подключается автоматически в конце обоих файлов.
+-- =====================================================================
+
+function add_state_lib()
+    return {
+        my_idle = {
+            weapon = "none",
+            movement = move.stand,
+            mental = anim.free,
+            bodystate = move.standing,
+            animstate = nil,
+            animation = "my_idle"
+        },
+        my_idle2 = {
+            weapon = "none",
+            movement = move.stand,
+            mental = anim.free,
+            bodystate = move.standing,
+            animstate = nil,
+            animation = "my_idle2"
+        },
+        my_stay_table = {
+            weapon = "none",
+            movement = move.stand,
+            mental = anim.free,
+            bodystate = move.standing,
+            animstate = nil,
+            animation = "my_stay_table"
+        },
+        my_stay_table_2 = {
+            weapon = "none",
+            movement = move.stand,
+            mental = anim.free,
+            bodystate = move.standing,
+            animstate = nil,
+            animation = "my_stay_table_2"
+        },
+        my_stay_table_3 = {
+            weapon = "none",
+            movement = move.stand,
+            mental = anim.free,
+            bodystate = move.standing,
+            animstate = nil,
+            animation = "my_stay_table_3"
+        },
+        my_idle_sit = {
+            weapon = "none",
+            movement = move.stand,
+            mental = anim.free,
+            bodystate = move.standing,
+            animstate = nil,
+            animation = "my_idle_sit"
+        },
+        -- Бармен: работа на остановке
+        my_barman_work = {
+            weapon = "none",
+            movement = move.stand,
+            mental = anim.free,
+            bodystate = move.standing,
+            animstate = nil,
+            animation = "my_barman_work"
+        },
+        -- Бармен: разговор с игроком, оружие убрано
+        my_barman_talk = {
+            weapon = "none",
+            movement = move.stand,
+            mental = anim.free,
+            bodystate = move.standing,
+            animstate = nil,
+            animation = "talk_default"
+        },
+        my_idle_under_sit = {
+            weapon = "none",
+            movement = move.stand,
+            mental = anim.free,
+            bodystate = move.standing,
+            animstate = nil,
+            animation = "my_idle_under_sit"
+        },
+        my_idle_sit_no_ass = {
+            weapon = "none",
+            movement = move.stand,
+            mental = anim.free,
+            bodystate = move.standing,
+            animstate = nil,
+            animation = "my_idle_sit_no_ass"
+        },
+        my_idle_sit_ass = {
+            weapon = "none",
+            movement = move.stand,
+            mental = anim.free,
+            bodystate = move.standing,
+            animstate = nil,
+            animation = "my_idle_sit_ass"
+        },
+        my_idle_guard = {
+            weapon = "unstrapped",
+            movement = move.stand,
+            mental = anim.free,
+            bodystate = move.standing,
+            animstate = nil,
+            animation = "my_idle_guard"
+        },
+        machine_tech_dolg_animation = {
+            weapon = "none",
+            movement = move.stand,
+            mental = anim.free,
+            bodystate = move.standing,
+            animstate = nil,
+            animation = "machine_tech_dolg_animation"
+        },
+    }
+end
+
+function add_animation_list()
+    return {
+        my_idle = {
+            prop = { maxidle = 5, sumidle = 3, rnd = 70 },
+            into = { [0] = { "bar_1_idle_in" } },
+            out  = { [0] = { "bar_1_idle_out" } },
+            idle = { [0] = "bar_1_idle_0" },
+            rnd  = { [0] = { "bar_1_idle_1", "bar_1_idle_2", "bar_1_idle_3" } }
+        },
+        my_idle2 = {
+            prop = { maxidle = 5, sumidle = 3, rnd = 70 },
+            into = nil,
+            out  = nil,
+            idle = { [0] = "idle_0_idle_1" },
+            rnd  = { [0] = { "idle_0_idle_0", "idle_0_idle_2", "idle_0_idle_3", "idle_0_idle_4" } }
+        },
+        my_stay_table = {
+            prop = { maxidle = 5, sumidle = 3, rnd = 70 },
+            into = { [0] = { "animpoint_stay_table_in_1" } },
+            out  = { [0] = { "animpoint_stay_table_out_1" } },
+            idle = { [0] = "animpoint_stay_table_visual" },
+            rnd  = { [0] = {
+                "animpoint_stay_table_idle_rnd_1",
+                "animpoint_stay_table_idle_rnd_2",
+                "animpoint_stay_table_idle_rnd_3",
+                "animpoint_stay_table_idle_rnd_4"
+            } }
+        },
+        my_stay_table_2 = {
+            prop = { maxidle = 5, sumidle = 3, rnd = 70 },
+            into = { [0] = { "bar_0_idle_in" } },
+            out  = { [0] = { "bar_0_idle_out" } },
+            idle = { [0] = "bar_0_idle_0" },
+            rnd  = { [0] = { "bar_0_idle_1", "bar_0_idle_2", "bar_0_idle_3" } }
+        },
+        my_stay_table_3 = {
+            prop = { maxidle = 5, sumidle = 3, rnd = 0 },
+            into = { [0] = { "bar_2_idle_in" } },
+            out  = { [0] = { "bar_2_idle_out" } },
+            idle = { [0] = "bar_2_idle_0" },
+            rnd  = nil
+        },
+        my_idle_sit = {
+            prop = { maxidle = 5, sumidle = 3, rnd = 0 },
+            into = { [0] = { "animpoint_sit_normal_in_1" } },
+            out  = { [0] = { "animpoint_sit_normal_out_1" } },
+            idle = { [0] = "animpoint_sit_normal_visual" },
+            rnd  = nil
+        },
+        my_idle_under_sit = {
+            prop = { maxidle = 5, sumidle = 3, rnd = 0 },
+            into = nil,
+            out  = { [0] = { "animpoint_sit_low_out_1" } },
+            idle = { [0] = "loophole_animpoint_sit_low_visual" },
+            rnd  = nil
+        },
+        my_idle_sit_no_ass = {
+            prop = { maxidle = 5, sumidle = 3, rnd = 70 },
+            into = nil,
+            out  = { [0] = { "sit_0_lazy_idle_0" } },
+            idle = { [0] = "sit_0_idle_1" },
+            rnd  = { [0] = { "sit_0_idle_2", "sit_0_idle_3" } }
+        },
+        my_idle_sit_ass = {
+            prop = { maxidle = 5, sumidle = 3, rnd = 70 },
+            into = nil,
+            out  = { [0] = { "sit_2_lazy_idle_0" } },
+            idle = { [0] = "sit_2_idle_0" },
+            rnd  = { [0] = { "sit_2_idle_1", "sit_2_idle_2", "sit_2_idle_3" } }
+        },
+        my_idle_guard = {
+            prop = { maxidle = 5, sumidle = 3, rnd = 60 },
+            into = nil,
+            out  = nil,
+            idle = {
+                [0]  = "idle_0_idle_1",
+                [1]  = "idle_1_idle_1",
+                [2]  = "idle_2_idle_1",
+                [3]  = "idle_3_idle_1",
+                [4]  = "idle_4_idle_1",
+                [8]  = "idle_8_idle_1",
+                [9]  = "idle_2_idle_1",
+                [10] = "idle_10_idle_1",
+            },
+            rnd  = {
+                [0]  = { "chasovoy_0", "chasovoy_1", "chasovoy_2" },
+                [1]  = { "chasovoy_0", "chasovoy_1", "chasovoy_2" },
+                [2]  = { "chasovoy_0", "chasovoy_1", "chasovoy_2" },
+                [3]  = { "chasovoy_0", "chasovoy_1", "chasovoy_2" },
+                [4]  = { "chasovoy_0", "chasovoy_1", "chasovoy_2" },
+                [8]  = { "chasovoy_0", "chasovoy_1", "chasovoy_2" },
+                [9]  = { "chasovoy_0", "chasovoy_1", "chasovoy_2" },
+                [10] = { "chasovoy_0", "chasovoy_1", "chasovoy_2" },
+            }
+        },
+        machine_tech_dolg_animation = {
+            prop = { maxidle = 5, sumidle = 3, rnd = 70 },
+            into = { [0] = { "lead_1_in_0" } },
+            out  = { [0] = { "lead_1_out_0" } },
+            idle = { [0] = "lead_1_idle_0" },
+            rnd  = { [0] = {
+                "lead_1_idle_1",
+                "lead_1_idle_2",
+                "lead_1_idle_3",
+                "lead_1_idle_4",
+                "lead_1_idle_9"
+            } }
+        },
+        my_barman_work = {
+            prop = { maxidle = 5, sumidle = 3, rnd = 70 },
+            into = { [0] = { "animpoint_stay_table_in_1" } },
+            out  = { [0] = { "animpoint_stay_table_out_1" } },
+            idle = { [0] = "animpoint_stay_table_visual" },
+            rnd  = { [0] = {
+                "animpoint_stay_table_idle_rnd_1",
+                "animpoint_stay_table_idle_rnd_2",
+                "animpoint_stay_table_idle_rnd_3"
+            } }
+        },
+    }
+end

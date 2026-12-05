@@ -1,0 +1,686 @@
+-- =====================================================================
+-- mod_crowd.script
+-- Универсальный движок массовки, часовых и патрулей:
+-- спавн по таблице точек, сохранение в pstor, фиксация позиций/взгляда,
+-- случайные диалоги, патрулирование, анекдоты и бубнёж.
+-- =====================================================================
+
+local dbg                       = mod_utils.dbg
+local seed_once                 = mod_utils.seed_once
+local sound_exists              = mod_utils.sound_exists
+local get_dir_and_look          = mod_utils.get_dir_and_look
+local is_sitting_role           = mod_utils.is_sitting_role
+local orient_npc                = mod_utils.orient_npc
+local disable_combat_and_danger = mod_utils.disable_combat_and_danger
+
+local instances = {}
+
+local function is_filled(s)
+    return not (s.x == 0 and s.y == 0 and s.z == 0)
+end
+
+local function make_entry(cfg, s, spot_idx, look_n)
+    local dir, look_pos, yaw = get_dir_and_look(s, cfg.yaw_sign or 1)
+    return {
+        spot_idx   = spot_idx,
+        look       = look_n,
+        table      = s.table,
+        yaw        = yaw,
+        role       = s.role,
+        pos        = vector():set(s.x, s.y, s.z),
+        dir        = dir,
+        look_pos   = look_pos,
+        waypoints  = s.waypoints,
+        wp_idx     = 1,
+        status     = "moving",
+        wait_until = 0,
+        dialog_set = false,
+        anchored   = false,
+    }
+end
+
+local function next_look(st)
+    if #st.bag == 0 then
+        local total = st.cfg.looks_count or 6
+        for i = 1, total do st.bag[#st.bag + 1] = i end
+    end
+    return table.remove(st.bag, math.random(#st.bag))
+end
+
+-- ---- pstor: сохранение и восстановление ID ----------------------------
+local function save_ids(st)
+    if not db.actor then return end
+    local parts = {}
+    for id, p in pairs(st.npcs) do
+        if p.spot_idx then
+            if p.look then
+                parts[#parts + 1] = p.spot_idx .. ":" .. id .. ":" .. p.look
+            else
+                parts[#parts + 1] = p.spot_idx .. ":" .. id
+            end
+        end
+    end
+    xr_logic.pstor_store(db.actor, st.cfg.pstor_ids, table.concat(parts, ";"))
+end
+
+local function load_from_pstor(st)
+    if db.actor then
+        local raw = xr_logic.pstor_retrieve(db.actor, st.cfg.pstor_ids, "")
+        if type(raw) ~= "string" or raw == "" then return false end
+
+        local cfg = st.cfg
+        local prefix = (cfg.mode == "dolg_only") and "^bg_dolg_" or "^bg_"
+        local restored = 0
+
+        for idx_str, id_str, look_str in string.gmatch(raw, "(%d+):(%d+):?(%d*)") do
+            local idx = tonumber(idx_str)
+            local id = tonumber(id_str)
+            local look_n = tonumber(look_str)
+            local s = idx and cfg.spots[idx]
+            local se = id and alife():object(id)
+            if se and s and string.find(se:section_name(), prefix) then
+                st.npcs[id] = make_entry(cfg, s, idx, look_n)
+                restored = restored + 1
+            end
+        end
+        return restored > 0
+    end
+    return false
+end
+
+local function restore_after_load(st)
+    if load_from_pstor(st) then return end
+
+    local cfg = st.cfg
+    for id = 0, 65534 do
+        local se = alife():object(id)
+        if se then
+            local sect = se:section_name()
+            local matched = false
+            if cfg.mode == "dolg_only" then
+                matched = string.find(sect, "^bg_dolg_") ~= nil
+            else
+                matched = string.find(sect, "^bg_.+_%d+$") ~= nil
+            end
+
+            if matched then
+                local pos = se.position
+                local best_spot, best_idx = nil, nil
+                local best_dist = 4.0
+                for idx, s in ipairs(cfg.spots) do
+                    local role_ok = (cfg.mode ~= "dolg_only") or (string.find(sect, "^bg_dolg_" .. s.role .. "_%d+$") ~= nil)
+                    if role_ok then
+                        local dx = s.x - pos.x
+                        local dz = s.z - pos.z
+                        local d2 = dx * dx + dz * dz
+                        if d2 < best_dist then
+                            best_dist = d2
+                            best_spot = s
+                            best_idx = idx
+                        end
+                    end
+                end
+                if best_spot then
+                    local look_restored = nil
+                    if cfg.mode ~= "dolg_only" then
+                        local num = tonumber(string.match(sect, "_(%d+)$")) or 1
+                        local is_dolg = string.find(sect, "^bg_dolg_") ~= nil
+                        look_restored = is_dolg and (num + 3) or num
+                    end
+                    st.npcs[id] = make_entry(cfg, best_spot, best_idx, look_restored)
+                end
+            end
+        end
+    end
+
+    if next(st.npcs) ~= nil then
+        save_ids(st)
+    end
+end
+
+local function release_all(st)
+    restore_after_load(st)
+    for id in pairs(st.npcs) do
+        local se = alife():object(id)
+        if se then
+            alife():release(se, true)
+        end
+    end
+    st.npcs = {}
+    if db.actor then
+        xr_logic.pstor_store(db.actor, st.cfg.pstor_ids, "")
+    end
+end
+
+-- ---- диалоги, патрули и фиксация позиций ------------------------------
+local function assign_dialog(st, o, p)
+    if p.dialog_set then return end
+    local dialogs = st.cfg.dialogs
+    if not dialogs then
+        p.dialog_set = true
+        return
+    end
+    local list = dialogs[p.role]
+    if not list or #list == 0 then
+        p.dialog_set = true
+        return
+    end
+    -- Ждём первого апдейта xr_meet, чтобы он не перезаписал диалог вызовом restore_default_start_dialog
+    local npc_st = db.storage[o:id()]
+    local mm = npc_st and npc_st.meet and npc_st.meet.meet_manager
+    if not mm or mm.startdialog == nil then
+        return
+    end
+    if not p.dialog then
+        seed_once()
+        p.dialog = list[math.random(#list)]
+    end
+    pcall(function() o:set_start_dialog(p.dialog) end)
+    p.dialog_set = true
+end
+
+local function stop_patrol_npc(o)
+    o:set_desired_position()
+    o:set_desired_direction()
+    o:set_dest_level_vertex_id(o:level_vertex_id())
+    o:set_movement_type(move.stand)
+end
+
+local function move_patrol_to(o, wp)
+    if not wp then return false end
+    local lv = wp.lvid
+    if not lv or lv >= 4294967295 then
+        local ok_lv, v = pcall(level.vertex_id, vector():set(wp.x, wp.y, wp.z))
+        if ok_lv and v and v < 4294967295 then
+            lv = v
+        end
+    end
+    if not lv or lv >= 4294967295 then return false end
+
+    o:set_desired_position()
+    o:set_desired_direction()
+    o:set_detail_path_type(move.line)
+    o:set_path_type(game_object.level_path)
+
+    if o.accessible and not o:accessible(lv) then
+        if utils and utils.send_to_nearest_accessible_vertex then
+            lv = utils.send_to_nearest_accessible_vertex(o, lv)
+        end
+        if not lv or lv >= 4294967295 or (o.accessible and not o:accessible(lv)) then
+            return false
+        end
+    end
+
+    o:set_dest_level_vertex_id(lv)
+    local move_anim = wp.state_move or "patrol"
+    if state_mgr.get_state(o) ~= move_anim then
+        state_mgr.set_state(o, move_anim)
+    end
+    return true
+end
+
+local function update_patrol_npc(o, p)
+    if not o or not o:alive() then return end
+    disable_combat_and_danger(o, "_patrol_inited")
+    if o:is_talking()
+       or (xr_meet and xr_meet.is_meet(o))
+       or o:best_enemy() ~= nil
+       or xr_wounded.is_wounded(o)
+    then
+        return
+    end
+
+    local wp = p.waypoints and p.waypoints[p.wp_idx]
+    if not wp then return end
+
+    local now = time_global()
+    local my_pos = o:position()
+    local target_pos = vector():set(wp.x, wp.y, wp.z)
+    local dist_sq = my_pos:distance_to_sqr(target_pos)
+
+    if p.status == "moving" then
+        if dist_sq < 2.25 or o:level_vertex_id() == wp.lvid then
+            p.status = "waiting"
+            p.wait_until = now + (wp.wait or 5000)
+
+            stop_patrol_npc(o)
+            local stop_anim = wp.state_stop or "guard"
+            local look_p = wp.look and vector():set(wp.look[1], wp.look[2] or wp.y, wp.look[3]) or nil
+
+            if look_p then
+                state_mgr.set_state(o, stop_anim, nil, nil, { look_position = look_p })
+            else
+                state_mgr.set_state(o, stop_anim)
+            end
+        elseif not move_patrol_to(o, wp) then
+            stop_patrol_npc(o)
+            local fallback_anim = wp.state_stop or "guard"
+            if state_mgr.get_state(o) ~= fallback_anim then
+                state_mgr.set_state(o, fallback_anim)
+            end
+        end
+    elseif p.status == "waiting" then
+        if now >= p.wait_until then
+            p.wp_idx = p.wp_idx + 1
+            if p.wp_idx > #p.waypoints then
+                p.wp_idx = 1
+            end
+            p.status = "moving"
+            local next_wp = p.waypoints[p.wp_idx]
+            move_patrol_to(o, next_wp)
+        else
+            local stop_anim = wp.state_stop or "guard"
+            if state_mgr.get_state(o) ~= stop_anim then
+                stop_patrol_npc(o)
+                local look_p = wp.look and vector():set(wp.look[1], wp.look[2] or wp.y, wp.look[3]) or nil
+                if look_p then
+                    state_mgr.set_state(o, stop_anim, nil, nil, { look_position = look_p })
+                else
+                    state_mgr.set_state(o, stop_anim)
+                end
+            end
+        end
+    end
+end
+
+local function check_npcs(st)
+    local cfg = st.cfg
+    if next(st.npcs) == nil and has_alife_info(cfg.info_spawned) then
+        restore_after_load(st)
+    end
+    if next(st.npcs) == nil then return end
+
+    local yaw_sign   = cfg.yaw_sign or 1
+    local max_d2     = cfg.shift_dist_sq or 0.0225
+    local max_dy     = cfg.shift_y or 0.6
+    local stand_anim = cfg.default_stand_anim or "wait"
+
+    for id, p in pairs(st.npcs) do
+        local se = alife():object(id)
+        if not se then
+            st.npcs[id] = nil
+        else
+            local o = level.object_by_id(id)
+            if o and o:alive() then
+                if cfg.dialogs and not p.dialog_set then
+                    assign_dialog(st, o, p)
+                end
+
+                if p.role == "patrol" then
+                    pcall(update_patrol_npc, o, p)
+                elseif not o:is_talking()
+                   and not (xr_meet and xr_meet.is_meet(o))
+                   and not xr_wounded.is_wounded(o)
+                   and o:best_enemy() == nil
+                then
+                    local npc_st = db.storage[id]
+                    local d = o:direction()
+                    local real_yaw = math.deg(math.atan2(d.x, d.z)) * yaw_sign
+                    local diff = math.abs(real_yaw - p.yaw)
+                    if diff > 180 then diff = 360 - diff end
+
+                    local cur = o:position()
+                    local dx, dz = cur.x - p.pos.x, cur.z - p.pos.z
+                    local pos_shifted = (dx * dx + dz * dz) > max_d2 or math.abs(cur.y - p.pos.y) > max_dy
+                    local target_lost = (npc_st and npc_st.remark and npc_st.remark.target_position == nil)
+
+                    if not p.anchored or pos_shifted or diff > 25 or target_lost then
+                        local fallback = is_sitting_role(p.role) and "sit" or stand_anim
+                        local ok, anchored = pcall(orient_npc, o, p.pos, p.dir, p.look_pos, fallback, max_d2, max_dy)
+                        if ok and anchored then
+                            p.anchored = true
+                        end
+                    end
+                end
+            elseif not o then
+                p.anchored = false
+                p.dialog_set = false
+            end
+        end
+    end
+end
+
+-- ---- голосовые анекдоты и бубнёж --------------------------------------
+local function norm_dir(dir)
+    if string.sub(dir, -1) ~= "\\" then dir = dir .. "\\" end
+    return dir
+end
+
+local function list_sounds(st, base, kind)
+    local cfg = st.cfg
+    local snd_tbl = cfg.snd
+    if not snd_tbl or not snd_tbl[kind] then return {} end
+
+    local prefix = norm_dir(base) .. snd_tbl[kind]
+    if st.snd_list[prefix] ~= nil then return st.snd_list[prefix] end
+
+    local max_scan = (cfg.snd_max and cfg.snd_max[kind]) or (cfg.jokes and cfg.jokes.max_scan) or 20
+    local list, unknown = {}, false
+    for i = 1, max_scan do
+        local ex = sound_exists(prefix .. i)
+        if ex == nil then unknown = true; break end
+        if ex then list[#list + 1] = i end
+    end
+    if unknown then
+        local fb = (cfg.snd_fallback and cfg.snd_fallback[kind]) or 0
+        for i = 1, fb do list[i] = i end
+        dbg("%s: не могу проверить файлы %s*, считаю: %d", cfg.name, prefix, #list)
+    elseif #list == 0 then
+        dbg("%s: нет ни одного файла %s*.ogg", cfg.name, prefix)
+    end
+    st.snd_list[prefix] = list
+    return list
+end
+
+local function joke_pause(st, now)
+    local jcfg = st.cfg.jokes
+    seed_once()
+    st.joke.next_t = now + jcfg.min_ms + math.random() * (jcfg.max_ms - jcfg.min_ms)
+end
+
+local function joke_stop(st, now)
+    local j = st.joke
+    if j.snd then pcall(function() j.snd:stop() end) end
+    j.snd, j.id, j.look, j.stage = nil, nil, nil, nil
+    joke_pause(st, now)
+end
+
+local function play_snd(st, o, look, kind, volume)
+    local voices = st.cfg.voices
+    local base = voices and voices[look]
+    if not base then return nil end
+
+    local list = list_sounds(st, base, kind)
+    local n = #list
+    if n < 1 then return nil end
+
+    seed_once()
+    local key = norm_dir(base) .. st.cfg.snd[kind]
+    local k = list[math.random(n)]
+    if n > 1 then
+        for _ = 1, 3 do
+            if k ~= st.joke.last[key] then break end
+            k = list[math.random(n)]
+        end
+    end
+    st.joke.last[key] = k
+    local snd = sound_object(key .. k)
+    if volume then pcall(function() snd.volume = volume end) end
+    snd:play_at_pos(o, o:position(), 0, sound_object.s3d)
+    return snd, key, k
+end
+
+local function say(st, o, look, kind, now)
+    local snd, key, k = play_snd(st, o, look, kind)
+    if not snd then return false end
+    st.joke.snd, st.joke.id, st.joke.look, st.joke.t_start = snd, o:id(), look, now
+    dbg("%s: %s%d говорит %s", st.cfg.name, key, k, o:name())
+    return true
+end
+
+local function table_npcs(st, max_dist, skip_id, any_npc)
+    local voices = st.cfg.voices
+    if not voices then return {} end
+
+    local res = {}
+    local ap = db.actor:position()
+    for id, p in pairs(st.npcs) do
+        if (any_npc or p.table) and p.look and voices[p.look] and id ~= skip_id then
+            local o = level.object_by_id(id)
+            if o and o:alive() and not o:is_talking()
+               and (max_dist == nil or o:position():distance_to(ap) <= max_dist) then
+                res[#res + 1] = { o = o, look = p.look }
+            end
+        end
+    end
+    return res
+end
+
+local function mumble_pause(st, now)
+    local mcfg = st.cfg.mumble
+    seed_once()
+    st.mumble.next_t = now + mcfg.min_ms + math.random() * (mcfg.max_ms - mcfg.min_ms)
+end
+
+local function update_mumble(st, now)
+    local mcfg = st.cfg.mumble
+    if not mcfg or not mcfg.enabled then return end
+    local jcfg = st.cfg.jokes
+    if jcfg and jcfg.start_info and not has_alife_info(jcfg.start_info) then return end
+
+    local m = st.mumble
+    if m.snd then
+        local o = level.object_by_id(m.id)
+        if (not o) or (not o:alive()) or o:is_talking() or db.actor:is_talking() then
+            pcall(function() m.snd:stop() end)
+            m.snd, m.id = nil, nil
+            mumble_pause(st, now)
+        elseif now - m.t_start > 300 and not m.snd:playing() then
+            m.snd, m.id = nil, nil
+            mumble_pause(st, now)
+        end
+        return
+    end
+
+    if st.joke.stage then return end
+    if m.next_t == 0 then mumble_pause(st, now); return end
+    if now < m.next_t then return end
+    if db.actor:is_talking() then return end
+
+    local cand = table_npcs(st, mcfg.radius, nil, not mcfg.only_table)
+    if #cand == 0 then m.next_t = now + 5000; return end
+    local c = cand[math.random(#cand)]
+    local snd = play_snd(st, c.o, c.look, "idle", mcfg.volume)
+    if snd then
+        m.snd, m.id, m.t_start = snd, c.o:id(), now
+    else
+        m.next_t = now + 30000
+    end
+end
+
+local function update_jokes(st, now)
+    local jcfg = st.cfg.jokes
+    if not jcfg or not jcfg.enabled then return end
+    if jcfg.start_info and not has_alife_info(jcfg.start_info) then return end
+
+    local j = st.joke
+    if j.stage then
+        local o = level.object_by_id(j.id)
+        if (not o) or (not o:alive()) or o:is_talking() or db.actor:is_talking() then
+            joke_stop(st, now); return
+        end
+        if j.snd then
+            if now - j.t_start > 500 and not j.snd:playing() then
+                j.snd = nil
+                j.t_wait = now + (j.stage == "intro" and jcfg.gap_ms or jcfg.react_ms)
+            end
+            return
+        end
+        if now < j.t_wait then return end
+
+        if j.stage == "intro" then
+            if say(st, o, j.look, "joke", now) then j.stage = "joke" else joke_stop(st, now) end
+        elseif j.stage == "joke" then
+            local others = table_npcs(st, jcfg.radius, j.id)
+            if #others == 0 then joke_stop(st, now); return end
+            local r = others[math.random(#others)]
+            local kind = (math.random() < jcfg.laugh_chance) and "laugh" or "nojoke"
+            if say(st, r.o, r.look, kind, now) then j.stage = "react" else joke_stop(st, now) end
+        else
+            joke_stop(st, now)
+        end
+        return
+    end
+
+    if j.next_t == 0 then joke_pause(st, now) end
+    if now < j.next_t then return end
+    if db.actor:is_talking() then return end
+    if st.mumble.snd then return end
+
+    local tellers = table_npcs(st, jcfg.radius, nil)
+    if #tellers < 2 then j.next_t = now + 5000; return end
+    seed_once()
+    local t = tellers[math.random(#tellers)]
+
+    if say(st, t.o, t.look, "intro", now) then
+        j.stage = "intro"
+    elseif say(st, t.o, t.look, "joke", now) then
+        j.stage = "joke"
+    else
+        j.next_t = now + 30000
+    end
+end
+
+local function stop_sounds(st)
+    if st.joke.snd then pcall(function() st.joke.snd:stop() end) end
+    st.joke.snd, st.joke.id, st.joke.look, st.joke.stage = nil, nil, nil, nil
+    if st.mumble.snd then pcall(function() st.mumble.snd:stop() end) end
+    st.mumble.snd, st.mumble.id = nil, nil
+end
+
+local function update_all(st)
+    local now = time_global()
+    if now - st.last_check < (st.cfg.update_ms or 200) then return end
+    st.last_check = now
+
+    pcall(check_npcs, st)
+    if st.cfg.jokes  then pcall(update_jokes, st, now)  end
+    if st.cfg.mumble then pcall(update_mumble, st, now) end
+end
+
+local function spawn_spot(st, s, spot_idx)
+    local cfg = st.cfg
+    local look_n, sect
+
+    if cfg.mode == "dolg_only" then
+        local look_idx = math.random(1, cfg.looks_count or 3)
+        sect = string.format("bg_dolg_%s_%d", s.role, look_idx)
+    else
+        if s.community == "dolg" then
+            look_n = math.random(4, 6)
+        elseif s.community == "stalker" then
+            look_n = math.random(1, 3)
+        else
+            look_n = next_look(st)
+        end
+        if look_n <= 3 then
+            sect = string.format("bg_%s_%d", s.role, look_n)
+        else
+            sect = string.format("bg_dolg_%s_%d", s.role, look_n - 3)
+        end
+    end
+
+    if not system_ini():section_exist(sect) then
+        local fallback_idx = (look_n and look_n > 3) and (look_n - 3) or (look_n or 1)
+        local alt_sect = string.format("bg_dolg_%s_%d", s.role, fallback_idx)
+        if system_ini():section_exist(alt_sect) then
+            dbg("%s [%s] not found, fallback to [%s]", cfg.name, sect, alt_sect)
+            sect = alt_sect
+        else
+            dbg("%s [%s] section not found in spawn_sections", cfg.name, sect)
+            return false
+        end
+    end
+
+    local ok, err = pcall(function()
+        local pos = vector():set(s.x, s.y, s.z)
+        local se  = alife():create(sect, pos, s.lvid, s.gvid)
+        if se then
+            st.npcs[se.id] = make_entry(cfg, s, spot_idx, look_n)
+        end
+    end)
+    if not ok then
+        dbg("%s [%s] ERROR: %s", cfg.name, sect, tostring(err))
+        return false
+    end
+    return true
+end
+
+-- ---- публичный интерфейс ----------------------------------------------
+function create(cfg)
+    local st = {
+        cfg               = cfg,
+        npcs              = {},
+        bag               = {},
+        snd_list          = {},
+        last_check        = 0,
+        done_this_session = false,
+        warned_empty      = false,
+        joke              = { stage = nil, snd = nil, id = nil, look = nil, t_start = 0, t_wait = 0, next_t = 0, last = {} },
+        mumble            = { snd = nil, id = nil, t_start = 0, next_t = 0 },
+    }
+    st.update = function()
+        update(st)
+    end
+    st.stop = function()
+        stop_sounds(st)
+    end
+    instances[#instances + 1] = st
+    return st
+end
+
+function update(st)
+    if db.actor == nil or st == nil then return end
+    local cfg = st.cfg
+
+    if not st.done_this_session then
+        if cfg.respawn then
+            if cfg.mode ~= "dolg_only" or has_alife_info(cfg.info_spawned) then
+                pcall(release_all, st)
+            end
+        elseif has_alife_info(cfg.info_spawned) then
+            st.done_this_session = true
+            update_all(st)
+            return
+        end
+
+        local free = {}
+        for idx, s in ipairs(cfg.spots or {}) do
+            if is_filled(s) then
+                free[#free + 1] = { spot = s, idx = idx }
+            end
+        end
+
+        if #free == 0 then
+            if not st.warned_empty then
+                st.warned_empty = true
+                dbg("%s: нет заполненных точек, NPC не созданы", cfg.name)
+            end
+            return
+        end
+
+        seed_once()
+
+        local created = 0
+        if cfg.count then
+            for _ = 1, cfg.count do
+                if #free == 0 then break end
+                local item = table.remove(free, math.random(#free))
+                if spawn_spot(st, item.spot, item.idx) then
+                    created = created + 1
+                end
+            end
+        else
+            for _, item in ipairs(free) do
+                if spawn_spot(st, item.spot, item.idx) then
+                    created = created + 1
+                end
+            end
+        end
+
+        save_ids(st)
+        dbg("%s: создано %d NPC", cfg.name, created)
+        if not has_alife_info(cfg.info_spawned) then
+            db.actor:give_info_portion(cfg.info_spawned)
+        end
+        st.done_this_session = true
+    end
+
+    update_all(st)
+end
+
+function stop_all()
+    for _, st in ipairs(instances) do
+        pcall(st.stop)
+    end
+end

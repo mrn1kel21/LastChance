@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<w>
+    <!-- Окно мини-игры "21" с Валетом (текстура ui\ui_21_game) -->
+    <dice_window x="0" y="0" width="1024" height="768">
+        <!-- Основное окно игры (пропорция 20:11 -> 800x440, центрируется в скрипте) -->
+        <bg x="112" y="156" width="800" height="440" stretch="1">
+            <texture>ui\ui_21_game</texture>
+        </bg>
+
+        <!-- Заголовок "21" по центру верхней шапки -->
+        <title x="240" y="41" width="320" height="44">
+            <text font="graffiti32" r="235" g="200" b="115" align="c"/>
+        </title>
+
+        <!-- Левая рамка: ИГРОК и его очки -->
+        <player_label x="52" y="136" width="216" height="32">
+            <text font="graffiti22" r="225" g="195" b="125" align="c"/>
+        </player_label>
+        <player_score x="52" y="194" width="216" height="40">
+            <text font="graffiti32" r="235" g="225" b="195" align="c"/>
+        </player_score>
+
+        <!-- Правая рамка: ВАЛЕТ и его очки -->
+        <dealer_label x="532" y="136" width="216" height="32">
+            <text font="graffiti22" r="225" g="195" b="125" align="c"/>
+        </dealer_label>
+        <dealer_score x="532" y="194" width="216" height="40">
+            <text font="graffiti32" r="235" g="225" b="195" align="c"/>
+        </dealer_score>
+
+        <!-- Строка ставки / последнего броска / итога по центру между костями и кнопками -->
+        <status x="52" y="276" width="696" height="38" complex_mode="1">
+            <text font="letterica18" r="230" g="195" b="110" align="c"/>
+        </status>
+
+        <!-- 3 кнопки внутри нижней области окна из текстуры (0, 11, 7, 2) -->
+        <btn_roll_bg x="56" y="318" width="214" height="62" stretch="1">
+            <texture>ui\ui_21_game</texture>
+        </btn_roll_bg>
+        <btn_roll x="56" y="318" width="214" height="62">
+            <text font="graffiti22" align="c" vert_align="c"/>
+            <text_color>
+                <e r="230" g="225" b="210"/>
+                <h r="255" g="220" b="130"/>
+                <t r="255" g="245" b="185"/>
+                <d r="115" g="115" b="110"/>
+            </text_color>
+        </btn_roll>
+
+        <btn_stand_bg x="293" y="318" width="214" height="62" stretch="1">
+            <texture>ui\ui_21_game</texture>
+        </btn_stand_bg>
+        <btn_stand x="293" y="318" width="214" height="62">
+            <text font="graffiti22" align="c" vert_align="c"/>
+            <text_color>
+                <e r="230" g="225" b="210"/>
+                <h r="255" g="220" b="130"/>
+                <t r="255" g="245" b="185"/>
+                <d r="115" g="115" b="110"/>
+            </text_color>
+        </btn_stand>
+
+        <btn_close_bg x="530" y="318" width="214" height="62" stretch="1">
+            <texture>ui\ui_21_game</texture>
+        </btn_close_bg>
+        <btn_close x="530" y="318" width="214" height="62">
+            <text font="graffiti22" align="c" vert_align="c"/>
+            <text_color>
+                <e r="225" g="180" b="155"/>
+                <h r="255" g="205" b="165"/>
+                <t r="255" g="230" b="200"/>
+                <d r="115" g="115" b="110"/>
+            </text_color>
+        </btn_close>
+    </dice_window>
+
+    <!-- Окно чтения найденных документов/записок -->
+    <note_window x="232" y="144" width="560" height="480">
+        <bg x="0" y="0" width="560" height="480" stretch="1">
+            <texture a="240" r="24" g="22" b="18">ui\my_black</texture>
+        </bg>
+        <paper x="12" y="12" width="536" height="456" stretch="1">
+            <texture a="225" r="42" g="38" b="30">ui\my_black</texture>
+        </paper>
+        <title x="28" y="24" width="504" height="32">
+            <text font="graffiti22" r="235" g="200" b="125" align="c"/>
+        </title>
+        <body x="32" y="68" width="496" height="330" complex_mode="1">
+            <text font="letterica18" r="225" g="215" b="190" align="l" vert_align="t"/>
+        </body>
+        <btn_close x="200" y="416" width="160" height="36">
+            <text font="letterica18" r="230" g="230" b="220"/>
+            <texture>ui_inGame2_button</texture>
+        </btn_close>
+    </note_window>
+
+    <!-- Просмотр графических документов (текстура + затемнение фона + кнопка справа внизу) -->
+    <doc_image_window x="0" y="0" width="1024" height="768">
+        <dim_bg x="0" y="0" width="1024" height="768" stretch="1">
+            <texture a="160" r="0" g="0" b="0">ui\my_black</texture>
+        </dim_bg>
+        <bg x="42" y="144" width="940" height="480" stretch="1">
+            <texture>ui\ui_bar_evidence_note</texture>
+        </bg>
+        <btn_close x="768" y="424" width="150" height="36" stretch="1">
+            <text font="letterica18" align="c" vert_align="c"/>
+            <text_color>
+                <e r="230" g="225" b="210"/>
+                <h r="255" g="230" b="160"/>
+                <t r="255" g="245" b="195"/>
+                <d r="130" g="130" b="125"/>
+            </text_color>
+            <texture>ui_inGame2_button</texture>
+        </btn_close>
+    </doc_image_window>
+</w>

@@ -1,0 +1,13 @@
+<w>
+    <black x="-300" y="-100" width="1624" height="968" stretch="1">
+        <texture>ui\my_black</texture>
+    </black>
+
+    <title x="-300" y="340" width="1624" height="90">
+        <text font="graffiti50" align="c" vert_align="c" r="255" g="255" b="255" a="255"/>
+    </title>
+
+    <cover x="-300" y="300" width="1624" height="170" stretch="1">
+        <texture>ui\my_black</texture>
+    </cover>
+</w>

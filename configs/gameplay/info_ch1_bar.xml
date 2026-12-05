@@ -1,0 +1,92 @@
+<?xml version='1.0' encoding="windows-1251"?>
+<game_information_portions>
+    <!-- Интро и спавн -->
+    <info_portion id="my_poltos_arrived"></info_portion>
+    <info_portion id="my_intro_done"></info_portion>
+    <info_portion id="my_intro_talk_poltos"></info_portion>
+    <info_portion id="my_npc_spawned"></info_portion>
+    <info_portion id="my_player_moved"></info_portion>
+    <info_portion id="my_bg_spawned"></info_portion>
+    <info_portion id="my_dolg_base_spawned"></info_portion>
+    <info_portion id="my_npc_valet_spawned"></info_portion>
+    <info_portion id="my_npc_pistrun_spawned"></info_portion>
+    <info_portion id="tech_bar_spawned"></info_portion>
+    <info_portion id="my_npc_vintar_spawned"></info_portion>
+    <info_portion id="my_npc_poltos_spawned"></info_portion>
+    <info_portion id="machine_tech_dolg_spawned"></info_portion>
+    <info_portion id="my_npc_vereshagin_spawned"></info_portion>
+    <info_portion id="my_npc_tim_spawned"></info_portion>
+    <info_portion id="my_world_stashes_filled"></info_portion>
+    <info_portion id="my_weather_inited"></info_portion>
+    <info_portion id="my_bar_stashes_inited"></info_portion>
+
+    <!-- Развилка и основной сюжет -->
+    <info_portion id="my_boroda_contract_info"></info_portion>
+    <info_portion id="my_vereshagin_contract"></info_portion>
+    <info_portion id="my_route_duty"></info_portion>
+    <info_portion id="my_route_shadow"></info_portion>
+    <info_portion id="my_duty_stash_spawned"></info_portion>
+    <info_portion id="my_duty_box_opened"></info_portion>
+    <info_portion id="my_duty_supplies_found"></info_portion>
+    <info_portion id="my_duty_investigation_done"></info_portion>
+
+    <!-- Винтарь и Токарь -->
+    <info_portion id="my_vintar_talked"></info_portion>
+    <info_portion id="my_vintar_raid_active"></info_portion>
+    <info_portion id="my_vintar_raid_cleared"></info_portion>
+    <info_portion id="my_vintar_stash_opened"></info_portion>
+    <info_portion id="my_vintar_raid_looted"></info_portion>
+    <info_portion id="my_vintar_raid_done"></info_portion>
+    <info_portion id="my_vintar_returned"></info_portion>
+    <info_portion id="my_vintar_invest_active"></info_portion>
+    <info_portion id="my_evidence_box_opened"></info_portion>
+    <info_portion id="my_vintar_invest_evidence"></info_portion>
+    <info_portion id="my_vintar_debt_paid"></info_portion>
+    <info_portion id="my_roof_part_spawned"></info_portion>
+    <info_portion id="my_roof_box_opened"></info_portion>
+    <info_portion id="my_tech_kit_given"></info_portion>
+    <info_portion id="my_vintar_ready"></info_portion>
+    <info_portion id="my_pistrun_resolved"></info_portion>
+
+    <!-- Полтос и Валет -->
+    <info_portion id="my_poltos_talked"></info_portion>
+    <info_portion id="my_tower_det_spawned"></info_portion>
+    <info_portion id="my_tower_box_opened"></info_portion>
+    <info_portion id="my_valet_detector_broken_got"></info_portion>
+    <info_portion id="my_tower_ambush_spawned"></info_portion>
+    <info_portion id="my_valet_detector_fixed_got"></info_portion>
+    <info_portion id="my_valet_dice_played"></info_portion>
+    <info_portion id="my_poltos_ready"></info_portion>
+    <info_portion id="my_valet_dice_won"></info_portion>
+    <info_portion id="my_valet_dice_lost"></info_portion>
+
+    <!-- Техник Долга -->
+    <info_portion id="my_tech_psy_started"></info_portion>
+    <info_portion id="my_tech_tools_spawned"></info_portion>
+    <info_portion id="my_tech_crafting"></info_portion>
+    <info_portion id="my_tech_craft_ready"></info_portion>
+    <info_portion id="my_tech_cheap_gear"></info_portion>
+    <info_portion id="my_tech_psy_done"></info_portion>
+
+    <!-- Медуза и Тим -->
+    <info_portion id="my_medusa_spawned"></info_portion>
+    <info_portion id="my_quest_art_done"></info_portion>
+    <info_portion id="my_medusa_spent_tech"></info_portion>
+    <info_portion id="my_medusa_spent_valet"></info_portion>
+    <info_portion id="my_bar_discount"></info_portion>
+
+    <info_portion id="my_tim_trial_active"></info_portion>
+    <info_portion id="my_tim_dog_killed"></info_portion>
+    <info_portion id="my_tim_trial_won"></info_portion>
+    <info_portion id="my_tim_trial_done"></info_portion>
+    <info_portion id="my_tim_returned"></info_portion>
+    <info_portion id="my_tim_accepted"></info_portion>
+    <info_portion id="my_tim_refused"></info_portion>
+
+    <!-- Финал главы и ворота -->
+    <info_portion id="my_boroda_thermos_got"></info_portion>
+    <info_portion id="my_gate_squad_spawned"></info_portion>
+    <info_portion id="my_gate_breach_active"></info_portion>
+    <info_portion id="my_gate_breach_done"></info_portion>
+    <info_portion id="my_chapter1_complete"></info_portion>
+</game_information_portions>

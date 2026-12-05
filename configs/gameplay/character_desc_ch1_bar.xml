@@ -1,0 +1,472 @@
+<?xml version="1.0" encoding="windows-1251" ?>
+<xml>
+  <specific_character id="my_npc_barman" team_default="1">
+    <name>Борода</name>
+    <icon>ui_inGame2_Boroda</icon>
+    <map_icon x="0" y="0"/>
+    <bio>Хозяин бара «Сталкер» на Ростке. Держит нейтралитет со всеми и знает всё о делах вокруг завода.</bio>
+    <class>my_npc_barman</class>
+    <community>stalker</community>
+    <terrain_sect>stalker_terrain</terrain_sect>
+    <rank>30</rank>
+    <reputation>0</reputation>
+    <money min="100000" max="100000" infinitive="1"/>
+    <visual>actors\stalker_neutral\stalker_neutral_3_face_1</visual>
+    <snd_config>characters_voice\human_02\stalker\</snd_config>
+    <crouch_type>-1</crouch_type>
+    <start_dialog>my_barman_start</start_dialog>
+    <actor_dialog>my_dlg_barman_story</actor_dialog>
+    <actor_dialog>my_dlg_barman_shadow</actor_dialog>
+    <actor_dialog>my_dlg_barman_vintar_debt</actor_dialog>
+    <actor_dialog>my_dlg_barman_medusa</actor_dialog>
+    <actor_dialog>my_dlg_barman_thermos_refill</actor_dialog>
+    <actor_dialog>my_dlg_barman_farewell</actor_dialog>
+    <actor_dialog>my_barman_rumors</actor_dialog>
+    <actor_dialog>my_barman_about_bar</actor_dialog>
+    <actor_dialog>my_barman_visitors</actor_dialog>
+    <actor_dialog>my_barman_bye</actor_dialog>
+    <supplies>
+        [spawn] \n
+        wpn_pm = 1 \n
+        ammo_9x18_fmj = 2
+    </supplies>
+  </specific_character>
+
+  <specific_character id="my_npc_valet" team_default="1">
+    <name>Валет</name>
+    <icon>ui_npc_u_stalker_neutral_1</icon>
+    <map_icon x="0" y="0"/>
+    <bio>Бывалый картёжник и любитель поспорить в баре.</bio>
+    <class>my_npc_valet</class>
+    <community>stalker</community>
+    <terrain_sect>stalker_terrain</terrain_sect>
+    <rank>30</rank>
+    <reputation>0</reputation>
+    <money min="1500" max="3000" infinitive="0"/>
+    <visual>actors\stalker_neutral\stalker_neutral_2</visual>
+    <snd_config>characters_voice\human_02\stalker\</snd_config>
+    <crouch_type>-1</crouch_type>
+    <start_dialog>my_valet_start</start_dialog>
+    <actor_dialog>my_dlg_valet_detector</actor_dialog>
+    <actor_dialog>my_valet_happening</actor_dialog>
+    <actor_dialog>my_valet_news</actor_dialog>
+    <actor_dialog>my_valet_health</actor_dialog>
+    <actor_dialog>my_valet_bye</actor_dialog>
+    <supplies>
+        [spawn] \n
+        wpn_pm = 1 \n
+        ammo_9x18_fmj = 2
+    </supplies>
+  </specific_character>
+
+  <specific_character id="my_npc_pistrun" team_default="1">
+    <name>Пиструн</name>
+    <icon>ui_npc_u_stalker_neutral_1</icon>
+    <map_icon x="0" y="0"/>
+    <bio>Вышибала на входе в бар.</bio>
+    <class>my_npc_pistrun</class>
+    <community>stalker</community>
+    <terrain_sect>stalker_terrain</terrain_sect>
+    <rank>30</rank>
+    <reputation>0</reputation>
+    <money min="1500" max="3000" infinitive="0"/>
+    <visual>actors\stalker_dolg\stalker_dolg_2</visual>
+    <snd_config>characters_voice\human_03\dolg\</snd_config>
+    <crouch_type>-1</crouch_type>
+    <start_dialog>my_pistrun_start</start_dialog>
+    <actor_dialog>my_dlg_pistrun_evidence</actor_dialog>
+    <actor_dialog>my_dlg_pistrun_after</actor_dialog>
+    <actor_dialog>my_pistrun_bye</actor_dialog>
+    <supplies>
+        [spawn] \n
+        wpn_ak74 = 1 \n
+        ammo_5.45x39_fmj = 2
+    </supplies>
+  </specific_character>
+
+  <specific_character id="tech_bar" team_default="1">
+    <name>Токарь</name>
+    <icon>ui_npc_u_stalker_neutral_1</icon>
+    <map_icon x="0" y="0"/>
+    <bio>Подпольный оружейник в подсобке Бара.</bio>
+    <class>tech_bar</class>
+    <community>stalker</community>
+    <terrain_sect>stalker_terrain</terrain_sect>
+    <rank>150</rank>
+    <reputation>0</reputation>
+    <money min="2500" max="5000" infinitive="0"/>
+    <visual>actors\stalker_neutral\stalker_neutral_nauchniy_face_3</visual>
+    <snd_config>characters_voice\human_02\stalker\</snd_config>
+    <crouch_type>-1</crouch_type>
+    <mechanic_mode>1</mechanic_mode>
+    <start_dialog>my_tech_bar_start</start_dialog>
+    <actor_dialog>my_dlg_tech_bar_workshop</actor_dialog>
+    <actor_dialog>my_tech_bar_bye</actor_dialog>
+    <supplies>
+        [spawn] \n
+        wpn_pm = 1 \n
+        ammo_9x18_fmj = 2
+    </supplies>
+  </specific_character>
+
+  <specific_character id="my_npc_vintar" team_default="1">
+    <name>Винтарь</name>
+    <icon>ui_npc_u_stalker_neutral_1</icon>
+    <map_icon x="0" y="0"/>
+    <bio>Ветеран Ростка и старый проводник, давно оставивший дальние ходки.</bio>
+    <class>my_npc_vintar</class>
+    <community>stalker</community>
+    <terrain_sect>stalker_terrain</terrain_sect>
+    <rank>300</rank>
+    <reputation>0</reputation>
+    <money min="1500" max="3000" infinitive="0"/>
+    <visual>actors\stalker_neutral\stalker_neutral_nauchniy</visual>
+    <snd_config>characters_voice\human_02\stalker\</snd_config>
+    <crouch_type>-1</crouch_type>
+    <start_dialog>my_vintar_start</start_dialog>
+    <actor_dialog>my_vintar_not_contract</actor_dialog>
+    <actor_dialog>my_dlg_vintar_recruit</actor_dialog>
+    <actor_dialog>my_dlg_vintar_progress</actor_dialog>
+    <actor_dialog>my_vintar_after</actor_dialog>
+    <actor_dialog>my_vintar_bye</actor_dialog>
+    <supplies>
+        [spawn] \n
+        wpn_vintorez = 1, scope \n
+        ammo_9x39_ap = 3
+    </supplies>
+  </specific_character>
+
+  <specific_character id="my_npc_poltos" team_default="1">
+    <name>Полтос</name>
+    <icon>ui_npc_u_stalker_neutral_1</icon>
+    <map_icon x="0" y="0"/>
+    <bio>Бывший инженер с «Южмаша», твой давний напарник по ходкам.</bio>
+    <class>my_npc_poltos</class>
+    <community>stalker</community>
+    <terrain_sect>stalker_terrain</terrain_sect>
+    <rank>150</rank>
+    <reputation>0</reputation>
+    <money min="500" max="1000" infinitive="0"/>
+    <visual>actors\stalker_neutral\stalker_neutral_2</visual>
+    <snd_config>characters_voice\human_02\stalker\</snd_config>
+    <crouch_type>-1</crouch_type>
+    <start_dialog>my_poltos_start</start_dialog>
+    <actor_dialog>my_poltos_wait_boroda</actor_dialog>
+    <actor_dialog>my_poltos_wait_vintar</actor_dialog>
+    <actor_dialog>my_dlg_poltos_bar</actor_dialog>
+    <actor_dialog>my_poltos_ready</actor_dialog>
+    <actor_dialog>my_poltos_bye</actor_dialog>
+    <supplies>
+        [spawn] \n
+        wpn_ak74 = 1 \n
+        ammo_5.45x39_fmj = 2
+    </supplies>
+  </specific_character>
+
+  <specific_character id="machine_tech_dolg" team_default="1">
+    <name>Инженер Технолог</name>
+    <icon>ui_npc_u_stalker_neutral_1</icon>
+    <map_icon x="0" y="0"/>
+    <bio>Техник группировки «Долг».</bio>
+    <class>machine_tech_dolg</class>
+    <community>dolg</community>
+    <terrain_sect>stalker_terrain</terrain_sect>
+    <rank>300</rank>
+    <reputation>0</reputation>
+    <money min="5000" max="10000" infinitive="0"/>
+    <visual>actors\stalker_dolg\stalker_dolg_1</visual>
+    <snd_config>characters_voice\human_01\dolg\</snd_config>
+    <crouch_type>-1</crouch_type>
+    <start_dialog>my_tech_start</start_dialog>
+    <actor_dialog>my_tech_no_business</actor_dialog>
+    <actor_dialog>my_dlg_tech_psy</actor_dialog>
+    <actor_dialog>my_dlg_tech_psy_progress</actor_dialog>
+    <actor_dialog>my_dlg_tech_services</actor_dialog>
+    <actor_dialog>my_tech_psy_after</actor_dialog>
+    <actor_dialog>my_tech_bye</actor_dialog>
+    <supplies>
+        [spawn] \n
+        wpn_ak74 = 1 \n
+        ammo_5.45x39_fmj = 2
+    </supplies>
+  </specific_character>
+
+  <specific_character id="my_npc_vereshagin" team_default="1">
+    <name>Майор Верещагин</name>
+    <icon>ui_npc_u_stalker_dolg_3</icon>
+    <map_icon x="0" y="0"/>
+    <bio>Офицер службы безопасности группировки «Долг».</bio>
+    <class>my_npc_vereshagin</class>
+    <community>dolg</community>
+    <terrain_sect>stalker_terrain</terrain_sect>
+    <rank>600</rank>
+    <reputation>0</reputation>
+    <money min="20000" max="30000" infinitive="0"/>
+    <visual>actors\stalker_dolg\stalker_dolg_4</visual>
+    <snd_config>characters_voice\human_03\dolg\</snd_config>
+    <crouch_type>-1</crouch_type>
+    <start_dialog>my_vereshagin_start</start_dialog>
+    <actor_dialog>my_vereshagin_not_ready</actor_dialog>
+    <actor_dialog>my_dlg_vereshagin_main</actor_dialog>
+    <actor_dialog>my_dlg_vereshagin_duty_quest</actor_dialog>
+    <actor_dialog>my_vereshagin_after</actor_dialog>
+    <actor_dialog>my_vereshagin_bye</actor_dialog>
+    <supplies>
+        [spawn] \n
+        wpn_abakan = 1 \n
+        ammo_5.45x39_ap = 3
+    </supplies>
+  </specific_character>
+
+  <specific_character id="my_npc_tim" team_default="1">
+    <name>Тим</name>
+    <icon>ui_npc_u_stalker_neutral_1</icon>
+    <map_icon x="0" y="0"/>
+    <bio>Молодой сталкер-новичок в новом комбинезоне, рвущийся в глубь Зоны.</bio>
+    <class>my_npc_tim</class>
+    <community>stalker</community>
+    <terrain_sect>stalker_terrain</terrain_sect>
+    <rank>50</rank>
+    <reputation>0</reputation>
+    <money min="200" max="500" infinitive="0"/>
+    <visual>actors\stalker_neutral\stalker_neutral_1</visual>
+    <snd_config>characters_voice\human_01\stalker\</snd_config>
+    <crouch_type>-1</crouch_type>
+    <start_dialog>my_tim_start</start_dialog>
+    <actor_dialog>my_tim_too_early</actor_dialog>
+    <actor_dialog>my_dlg_tim_trial</actor_dialog>
+    <actor_dialog>my_tim_accepted_talk</actor_dialog>
+    <actor_dialog>my_tim_refused_talk</actor_dialog>
+    <actor_dialog>my_tim_bye</actor_dialog>
+    <supplies>
+        [spawn] \n
+        wpn_pm = 1 \n
+        ammo_9x18_fmj = 1
+    </supplies>
+  </specific_character>
+
+  <!-- ================================================================= -->
+  <!-- КВЕСТОВЫЕ ПЕРСОНАЖИ У ВОРОТ В РЫЖИЙ ЛЕС                           -->
+  <!-- ================================================================= -->
+  <specific_character id="my_npc_vintar_gate" team_default="1">
+    <name>Винтарь</name>
+    <icon>ui_npc_u_stalker_neutral_1</icon>
+    <map_icon x="0" y="0"/>
+    <bio>Ветеран Ростка и проводник отряда.</bio>
+    <class>my_npc_vintar_gate</class>
+    <community>stalker</community>
+    <terrain_sect>stalker_terrain</terrain_sect>
+    <rank>300</rank>
+    <reputation>0</reputation>
+    <money min="1500" max="3000" infinitive="0"/>
+    <visual>actors\stalker_neutral\stalker_neutral_nauchniy</visual>
+    <snd_config>characters_voice\human_02\stalker\</snd_config>
+    <crouch_type>-1</crouch_type>
+    <start_dialog>my_vintar_gate_start</start_dialog>
+    <actor_dialog>my_dlg_gate_departure</actor_dialog>
+    <actor_dialog>my_dlg_gate_departure_done</actor_dialog>
+    <actor_dialog>my_vintar_gate_wait</actor_dialog>
+    <actor_dialog>my_vintar_bye</actor_dialog>
+    <supplies>
+        [spawn] \n
+        wpn_vintorez = 1, scope \n
+        ammo_9x39_ap = 3
+    </supplies>
+  </specific_character>
+
+  <specific_character id="my_npc_poltos_gate" team_default="1">
+    <name>Полтос</name>
+    <icon>ui_npc_u_stalker_neutral_1</icon>
+    <map_icon x="0" y="0"/>
+    <bio>Бывший инженер с «Южмаша».</bio>
+    <class>my_npc_poltos_gate</class>
+    <community>stalker</community>
+    <terrain_sect>stalker_terrain</terrain_sect>
+    <rank>30</rank>
+    <reputation>0</reputation>
+    <money min="500" max="1000" infinitive="0"/>
+    <visual>actors\stalker_neutral\stalker_neutral_2</visual>
+    <snd_config>characters_voice\human_02\stalker\</snd_config>
+    <crouch_type>-1</crouch_type>
+    <start_dialog>my_poltos_gate_start</start_dialog>
+    <actor_dialog>my_poltos_gate_talk</actor_dialog>
+    <actor_dialog>my_poltos_bye</actor_dialog>
+    <supplies>
+        [spawn] \n
+        wpn_ak74 = 1 \n
+        ammo_5.45x39_fmj = 2
+    </supplies>
+  </specific_character>
+
+  <specific_character id="my_npc_tim_gate" team_default="1">
+    <name>Тим</name>
+    <icon>ui_npc_u_stalker_neutral_1</icon>
+    <map_icon x="0" y="0"/>
+    <bio>Молодой сталкер-новичок.</bio>
+    <class>my_npc_tim_gate</class>
+    <community>stalker</community>
+    <terrain_sect>stalker_terrain</terrain_sect>
+    <rank>50</rank>
+    <reputation>0</reputation>
+    <money min="200" max="500" infinitive="0"/>
+    <visual>actors\stalker_neutral\stalker_neutral_1</visual>
+    <snd_config>characters_voice\human_01\stalker\</snd_config>
+    <crouch_type>-1</crouch_type>
+    <start_dialog>my_tim_gate_start</start_dialog>
+    <actor_dialog>my_tim_gate_talk</actor_dialog>
+    <actor_dialog>my_tim_bye</actor_dialog>
+    <supplies>
+        [spawn] \n
+        wpn_pm = 1 \n
+        ammo_9x18_fmj = 1
+    </supplies>
+  </specific_character>
+
+  <!-- ================================================================= -->
+  <!-- ФОНОВЫЕ СТАЛКЕРЫ                                                  -->
+  <!-- ================================================================= -->
+  <specific_character id="bg_1" team_default="1">
+      <name>GENERATE_NAME_stalker</name>
+      <icon>ui_npc_u_stalker_neutral_1</icon>
+      <bio>Обычный сталкер.</bio>
+      <class>bg_1</class>
+      <community>stalker</community>
+      <terrain_sect>stalker_terrain</terrain_sect>
+      <rank>150</rank>
+      <reputation>0</reputation>
+      <money min="300" max="1500" infinitive="0"/>
+      <visual>actors\stalker_neutral\stalker_neutral_1</visual>
+      <snd_config>characters_voice\human_01\stalker\</snd_config>
+      <start_dialog>bg_stalker_hello</start_dialog>
+      <actor_dialog>bg_common_rostok</actor_dialog>
+      <actor_dialog>bg_common_forest</actor_dialog>
+      <actor_dialog>bg_common_joke</actor_dialog>
+      <actor_dialog>bg_common_bye</actor_dialog>
+      <supplies>
+          [spawn] \n
+          wpn_pm \n
+          ammo_9x18_fmj \n
+      </supplies>
+  </specific_character>
+
+  <specific_character id="bg_2" team_default="1">
+      <name>GENERATE_NAME_stalker</name>
+      <icon>ui_npc_u_stalker_neutral_2</icon>
+      <bio>Опытный сталкер.</bio>
+      <class>bg_2</class>
+      <community>stalker</community>
+      <terrain_sect>stalker_terrain</terrain_sect>
+      <rank>350</rank>
+      <reputation>0</reputation>
+      <money min="500" max="2500" infinitive="0"/>
+      <visual>actors\stalker_neutral\stalker_neutral_2</visual>
+      <snd_config>characters_voice\human_02\stalker\</snd_config>
+      <start_dialog>bg_stalker_hello</start_dialog>
+      <actor_dialog>bg_common_rostok</actor_dialog>
+      <actor_dialog>bg_common_forest</actor_dialog>
+      <actor_dialog>bg_common_joke</actor_dialog>
+      <actor_dialog>bg_common_bye</actor_dialog>
+      <supplies>
+          [spawn] \n
+          wpn_ak74u \n
+          ammo_5.45x39_fmj \n
+      </supplies>
+  </specific_character>
+
+  <specific_character id="bg_3" team_default="1">
+      <name>GENERATE_NAME_stalker</name>
+      <icon>ui_npc_u_stalker_neutral_3</icon>
+      <bio>Бывалый сталкер.</bio>
+      <class>bg_3</class>
+      <community>stalker</community>
+      <terrain_sect>stalker_terrain</terrain_sect>
+      <rank>500</rank>
+      <reputation>0</reputation>
+      <money min="800" max="3000" infinitive="0"/>
+      <visual>actors\stalker_neutral\stalker_neutral_3</visual>
+      <snd_config>characters_voice\human_03\stalker\</snd_config>
+      <start_dialog>bg_stalker_hello</start_dialog>
+      <actor_dialog>bg_common_rostok</actor_dialog>
+      <actor_dialog>bg_common_forest</actor_dialog>
+      <actor_dialog>bg_common_joke</actor_dialog>
+      <actor_dialog>bg_common_bye</actor_dialog>
+      <supplies>
+          [spawn] \n
+          wpn_mp5 \n
+          ammo_9x19_fmj \n
+      </supplies>
+  </specific_character>
+
+  <!-- ================================================================= -->
+  <!-- ФОНОВЫЕ ДОЛГОВЦЫ                                                  -->
+  <!-- ================================================================= -->
+  <specific_character id="bg_dolg_1" team_default="1">
+      <name>GENERATE_NAME_private</name>
+      <icon>ui_npc_u_stalker_dolg_1</icon>
+      <bio>Боец группировки «Долг».</bio>
+      <class>bg_dolg_1</class>
+      <community>dolg</community>
+      <terrain_sect>stalker_terrain</terrain_sect>
+      <rank>250</rank>
+      <reputation>0</reputation>
+      <money min="500" max="2000" infinitive="0"/>
+      <visual>actors\stalker_dolg\stalker_dolg_1</visual>
+      <snd_config>characters_voice\human_01\dolg\</snd_config>
+      <start_dialog>bg_dolg_hello</start_dialog>
+      <actor_dialog>bg_dolg_common_post</actor_dialog>
+      <actor_dialog>bg_dolg_common_forest</actor_dialog>
+      <actor_dialog>bg_dolg_common_bye</actor_dialog>
+      <supplies>
+          [spawn] \n
+          wpn_ak74u \n
+          ammo_5.45x39_fmj \n
+      </supplies>
+  </specific_character>
+
+  <specific_character id="bg_dolg_2" team_default="1">
+      <name>GENERATE_NAME_sergeant</name>
+      <icon>ui_npc_u_stalker_dolg_2</icon>
+      <bio>Сержант группировки «Долг».</bio>
+      <class>bg_dolg_2</class>
+      <community>dolg</community>
+      <terrain_sect>stalker_terrain</terrain_sect>
+      <rank>400</rank>
+      <reputation>0</reputation>
+      <money min="800" max="2500" infinitive="0"/>
+      <visual>actors\stalker_dolg\stalker_dolg_2</visual>
+      <snd_config>characters_voice\human_02\dolg\</snd_config>
+      <start_dialog>bg_dolg_hello</start_dialog>
+      <actor_dialog>bg_dolg_common_post</actor_dialog>
+      <actor_dialog>bg_dolg_common_forest</actor_dialog>
+      <actor_dialog>bg_dolg_common_bye</actor_dialog>
+      <supplies>
+          [spawn] \n
+          wpn_ak74 \n
+          ammo_5.45x39_fmj \n
+      </supplies>
+  </specific_character>
+
+  <specific_character id="bg_dolg_3" team_default="1">
+      <name>GENERATE_NAME_lieutenant</name>
+      <icon>ui_npc_u_stalker_dolg_3</icon>
+      <bio>Офицер группировки «Долг».</bio>
+      <class>bg_dolg_3</class>
+      <community>dolg</community>
+      <terrain_sect>stalker_terrain</terrain_sect>
+      <rank>600</rank>
+      <reputation>0</reputation>
+      <money min="1000" max="3500" infinitive="0"/>
+      <visual>actors\stalker_dolg\stalker_dolg_3</visual>
+      <snd_config>characters_voice\human_03\dolg\</snd_config>
+      <start_dialog>bg_dolg_hello</start_dialog>
+      <actor_dialog>bg_dolg_common_post</actor_dialog>
+      <actor_dialog>bg_dolg_common_forest</actor_dialog>
+      <actor_dialog>bg_dolg_common_bye</actor_dialog>
+      <supplies>
+          [spawn] \n
+          wpn_abakan \n
+          ammo_5.45x39_fmj \n
+      </supplies>
+  </specific_character>
+
+</xml>

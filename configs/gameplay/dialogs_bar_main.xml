@@ -1,0 +1,831 @@
+<?xml version="1.0" encoding="windows-1251" ?>
+<game_dialogs>
+
+  <!-- ===================================================================== -->
+  <!-- БОРОДА (my_npc_barman)                                                -->
+  <!-- ===================================================================== -->
+  <dialog id="my_barman_start">
+    <phrase_list>
+      <phrase id="0">
+        <text>Заходи, Сержант, не маячь в дверях. Чай налить или опять в пустую кружку глядеть будешь? Говори, зачем пришёл.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_barman_story">
+    <dont_has_info>my_boroda_contract_info</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Борода, после Тёмной долины я на мели, да и за три дня тебе должен. Слышал, тут человек из «Долга» людей в Рыжий лес собирает — знаешь про это?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Тише ты, не ори на весь зал. Знаю я про этот заказ. Крутился тут на днях майор Верещагин из службы безопасности «Долга». Ищет не рядовых бойцов, а вольных сталкеров для вылазки в Рыжий лес — за редким артефактом, называют его «Сердцем Химеры». Только предупреждаю по-дружески: две группы у них уже сходили. Первая сгинула без следа, а из второй вернулись... сам не свой народ, будто крыша поехала.</text>
+        <next>2</next>
+      </phrase>
+      <phrase id="2">
+        <text>После кровососа в Тёмной долине мне терять уже особо нечего — напарников схоронил, снарягу потерял. Где мне найти этого Верещагина?</text>
+        <next>3</next>
+      </phrase>
+      <phrase id="3">
+        <text>Сидит он у себя в штабе, на базе «Долга». Но слушай сюда, Сержант: слухи о твоём провале уже по всему Ростку разошлись. Придёшь к нему пустым должником — он тебя даже на порог не пустит. Принеси мне «Медузу» — и долг закроешь, и я за тебя перед майором поручусь.</text>
+        <give_info>my_boroda_contract_info</give_info>
+        <action>ch1_quests.give_vereshagin_task</action>
+        <next>4</next>
+      </phrase>
+      <phrase id="4">
+        <text>Договорились, Борода. Разберусь и пойду к майору.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_barman_shadow">
+    <has_info>my_vereshagin_contract</has_info>
+    <dont_has_info>my_route_duty</dont_has_info>
+    <dont_has_info>my_route_shadow</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Майор совсем прижимистый стал: кинул крохи на аванс да жетон, а гонору как на полк. Нельзя у нас на Ростке собраться по-тихому, без его указки?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Можно, Сержант, но подумай крепко. Валет с Токарем знают обходную тропу вдоль западного оврага — там долговских глаз поменьше, да и наши в баре своих не обидят. Правда, если пойдёшь мимо Верещагина — его казённой платы и расположения «Долга» больше не жди.</text>
+        <next>2_shadow</next>
+        <next>2_stay</next>
+      </phrase>
+      <phrase id="2_shadow">
+        <text>Обойдусь без их казённой платы, своя голова дороже. Давай схему тропы — собираемся по-свойски.</text>
+        <action>ch1_quests.choose_shadow_route</action>
+        <next>3_shadow</next>
+      </phrase>
+      <phrase id="3_shadow">
+        <text>Дело твоё. Держи листок — разберёшь на свету. И загляни к Валету насчёт прибора Коли, скажи, что от меня.</text>
+      </phrase>
+      <phrase id="2_stay">
+        <text>Нет, ссориться с «Долгом» раньше времени не буду.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_barman_medusa">
+    <dont_has_info>my_quest_art_done</dont_has_info>
+    <dont_has_info>my_medusa_spent_tech</dont_has_info>
+    <dont_has_info>my_medusa_spent_valet</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Я насчёт подработки с артефактом «Медуза».</text>
+        <next>2_turnin</next>
+        <next>1_offer</next>
+        <next>3_progress</next>
+      </phrase>
+      <phrase id="1_offer">
+        <dont_has_info>my_medusa_spawned</dont_has_info>
+        <precondition>ch1_quests.not_has_art</precondition>
+        <text>Есть нужный заказ. Клиенту срочно требуется «Медуза» — радиофон сбивать. Выручишь — хорошо заплачу, закрою твой трёхдневный счёт, да и в дорогу подсоблю. Только осторожнее: южный овраг после выброса фонит грави-аномалиями, да и зверья набежало. Берёшься?</text>
+        <next>1_accept</next>
+        <next>1_decline</next>
+      </phrase>
+      <phrase id="1_accept">
+        <text>Берусь. Где именно её искать?</text>
+        <action>ch1_quests.give_art_task</action>
+        <next>1_accept_2</next>
+      </phrase>
+      <phrase id="1_accept_2">
+        <text>На юге за промзоной, в низине у обрыва. Болтами проверяй каждый шаг. Принесёшь — рассчитаемся сразу, и майору я о тебе слово замолвлю.</text>
+      </phrase>
+      <phrase id="1_decline">
+        <text>Пока не готов, зайду позже.</text>
+      </phrase>
+
+      <phrase id="2_turnin">
+        <precondition>ch1_quests.has_art</precondition>
+        <text>Выкладывай на прилавок. Принёс «Медузу»?</text>
+        <next>2_give</next>
+        <next>2_keep</next>
+      </phrase>
+      <phrase id="2_give">
+        <text>Держи, свежая. Ещё фонит слегка.</text>
+        <action>ch1_quests.finish_art</action>
+        <next>2_done</next>
+      </phrase>
+      <phrase id="2_done">
+        <text>То что надо! Вот твои четыре с половиной тысячи, старый счёт закрыт. Забирай термос с крепким чаем — в сырости пригодится. Я уже маякнул людям Верещагина, что за тебя ручаюсь. И загляни при случае к старому кресту у западного обрыва — ребята там под плитой ящик оставили.</text>
+      </phrase>
+      <phrase id="2_keep">
+        <text>Подожди, Борода — я пока её придержу.</text>
+      </phrase>
+
+      <phrase id="3_progress">
+        <has_info>my_medusa_spawned</has_info>
+        <precondition>ch1_quests.not_has_art</precondition>
+        <text>Артефакт на южной окраине за промзоной. Осторожнее с грави-воронками и тушканами — без болтов не суйся.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_barman_vintar_debt">
+    <has_info>my_vintar_talked</has_info>
+    <dont_has_info>my_vintar_debt_paid</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Я по поводу Радиона — Винтаря. Говорит, висит на нём долг перед тобой, а ящик его в подсобке опечатан.</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Так всё-таки раскачали вы старого? Пять лет сидел в своём гараже, носа дальше стойки не казал. Три тысячи за ним висит за списанные припасы. Либо клади сумму на стол, либо разберись, куда реально ушёл товар — говорят, у Валета в дальнем ангаре своя заначка в железном шкафу, там бумагам место и бывает.</text>
+        <next>2_evid</next>
+        <next>2_invest</next>
+        <next>2_pay</next>
+        <next>2_later</next>
+      </phrase>
+      <phrase id="2_evid">
+        <precondition>ch1_quests.has_bar_evidence</precondition>
+        <text>Вот накладная из того шкафа в ангаре. Товар списали по-тихому, а недостачу повесили на Радиона.</text>
+        <action>ch1_quests.finish_vintar_debt_invest</action>
+        <next>3_evid</next>
+      </phrase>
+      <phrase id="3_evid">
+        <text>Ах ты ж крыса картёжная... Ну Валет, я ему уши оторву! С Винтаря все претензии сняты, ящик его в подсобке открыт, вот тебе тысяча за честность — и по товару в баре теперь будем считаться по-свойски.</text>
+      </phrase>
+      <phrase id="2_invest">
+        <dont_has_info>my_vintar_invest_active</dont_has_info>
+        <text>Проверю этот шкаф в ангаре. Если там мухлёж — выведу их на чистую воду.</text>
+        <action>ch1_quests.start_vintar_investigation</action>
+        <next>3_invest</next>
+      </phrase>
+      <phrase id="3_invest">
+        <text>Давай, Сержант. Найдёшь бумаги — сразу ко мне.</text>
+      </phrase>
+      <phrase id="2_pay">
+        <precondition>ch1_quests.has_money_3000</precondition>
+        <text>Держи три тысячи. Спиши с Винтаря долг и открой его ящик.</text>
+        <action>ch1_quests.pay_vintar_debt</action>
+        <next>3_paid</next>
+      </phrase>
+      <phrase id="3_paid">
+        <text>Принято. Долг погашен, ящик в подсобке разблокирован — передай Радиону, что счёт чист.</text>
+      </phrase>
+      <phrase id="2_later">
+        <text>Хорошо, загляну чуть позже.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_barman_thermos_refill">
+    <precondition>ch1_quests.can_refill_thermos</precondition>
+    <phrase_list>
+      <phrase id="0">
+        <text>Борода, залей-ка в термос свежего кипятку и заварки.</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Сто пятьдесят рублей — и он снова полон до краёв. Держи, грейся на здоровье.</text>
+        <action>ch1_quests.refill_thermos</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_barman_farewell">
+    <has_info>my_vintar_ready</has_info>
+    <has_info>my_poltos_ready</has_info>
+    <has_info>my_tech_psy_done</has_info>
+    <dont_has_info>my_boroda_thermos_got</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Всё, Борода, сборы закончены. Отряд выдвигается к воротам — дальше дорога только в Рыжий лес.</text>
+        <next>1_tim_ok</next>
+        <next>1_tim_wait</next>
+      </phrase>
+      <phrase id="1_tim_ok">
+        <precondition>ch1_quests.is_tim_resolved</precondition>
+        <text>Уходите, значит... Постой секунду. Давай сюда термос — залью до краёв свежим кипятком и заваркой, а если свой затерял, держи запасной. В сырости под деревьями лучше всякой водки согреет. И вот что, Сержант: вернись живым. Ребята уже подтягиваются к Северным воротам.</text>
+        <give_info>my_boroda_thermos_got</give_info>
+        <action>ch1_quests.give_boroda_thermos_and_depart</action>
+        <next>2_stay</next>
+        <next>2_leave</next>
+      </phrase>
+      <phrase id="1_tim_wait">
+        <precondition>ch1_quests.is_tim_unresolved</precondition>
+        <text>Погоди, Сержант. Коля просил передать: у костра на улице тебя паренёк молодой дожидается, Тимом зовут. Говорит, жизни не даст, пока с ним про Рыжий лес не поговоришь. Переговори с ним — либо пристрой к делу, либо осади на месте, а то ведь втихую увяжется и сгинет за первой аномалией.</text>
+        <next>2_go_tim</next>
+        <next>2_skip_tim</next>
+      </phrase>
+      <phrase id="2_go_tim">
+        <text>Прав ты. Пойду сперва разберусь с этим Тимом.</text>
+      </phrase>
+      <phrase id="2_skip_tim">
+        <text>Не до сопляков сейчас, уходим без него. Передай на воротах, чтоб не пускали.</text>
+        <give_info>my_tim_refused</give_info>
+        <next>3_thermos</next>
+      </phrase>
+      <phrase id="3_thermos">
+        <text>Дело твоё, Сержант. Заправил тебе термос горячим чаем в дорогу — береги голову. Парни уже ждут у Северных ворот.</text>
+        <give_info>my_boroda_thermos_got</give_info>
+        <action>ch1_quests.give_boroda_thermos_and_depart</action>
+        <next>2_stay</next>
+        <next>2_leave</next>
+      </phrase>
+      <phrase id="2_stay">
+        <text>Спасибо, Борода. Гляну ещё, что у тебя на прилавке перед выходом.</text>
+      </phrase>
+      <phrase id="2_leave">
+        <text>Спасибо, Борода. Вернёмся — сочтёмся. Пошёл к воротам.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_barman_rumors">
+    <phrase_list>
+      <phrase id="0">
+        <text>Что в Зоне творится, Борода? После этого выброса на Ростке совсем тихо стало, аж муторно.</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>А ты как думал? Третий час дождь по крыше молотит, и ни одного нормального заказа на доске. «Долг» на неделю вперёд всё толковое выкупил — то ли к чему-то большому готовятся, то ли дыры в периметре затыкают. Одиночкам только пустышки да мелкий хабар таскать остаётся. Ну и с севера народ хмурый возвращается — кто вообще возвращается.</text>
+        <next>2_more</next>
+        <next>2_ok</next>
+      </phrase>
+      <phrase id="2_more">
+        <text>Что именно там случилось?</text>
+        <next>3</next>
+      </phrase>
+      <phrase id="3">
+        <text>Болтать в баре не любят — кто видел, тот либо молчит и водку глушит, либо с ума съехал. По слухам, за старой дорогой к Рыжему лесу после выброса аномальные поля перекроило так, что старые тропы больше не работают. Так что, если не горит, сиди под крышей и не суйся туда без проводника.</text>
+        <next>2_ok</next>
+      </phrase>
+      <phrase id="2_ok">
+        <text>Учту. Спасибо, Борода.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_barman_about_bar">
+    <phrase_list>
+      <phrase id="0">
+        <text>Смотрю на стены — карты старые, фотки сталкеров, что уже не вернутся. Долго ты этот бар держишь?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Дольше, чем хотелось бы, Сержант. Всё, что тут стоит — от кривых табуреток до этого радиоприёмника в углу — я по всему периметру собирал. Бар «Сталкер» держится на простом правиле: здесь не воюют и стволами не машут. Напьёшься и начнёшь буянить — вылетишь в дождь раньше, чем затвор передёрнешь.</text>
+        <next>2_more</next>
+        <next>2_ok</next>
+      </phrase>
+      <phrase id="2_more">
+        <text>И всё равно всех на Ростке знаешь — кто кому должен, кто куда пошёл.</text>
+        <next>3</next>
+      </phrase>
+      <phrase id="3">
+        <text>Такая работа. Сталкеры перед ходкой молчат, зато после первой стопки сами всё выкладывают. Но я язык за зубами держать умею — потому люди и доверяют.</text>
+        <next>2_ok</next>
+      </phrase>
+      <phrase id="2_ok">
+        <text>Это правильно. Тишина сейчас дороже патронов.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_barman_visitors">
+    <phrase_list>
+      <phrase id="0">
+        <text>Народу сегодня в зале хватает. Есть тут кто-то, с кем лучше держать ухо востро?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Разный люд сидит. Вон Полтос твой опять нос повесил — проигрался, поди, Валет его до нитки раздел. Есть и ветераны вроде Винтаря, только тот из гаража почти не вылезает. И за занавеской Токарь крутится — тихий, но своего не упустит. А с Валетом осторожнее: любитель спорить, кости катать да должников на крючке держать.</text>
+        <next>2_more</next>
+        <next>2_ok</next>
+      </phrase>
+      <phrase id="2_more">
+        <text>Про Валета и Токаря понял. А по делам на Ростке с кем ещё говорить?</text>
+        <next>3</next>
+      </phrase>
+      <phrase id="3">
+        <text>Если по снаряге или по-крупному — это к долговцам на базу. У них там свой техник сидит, Инженер Технолог, мужик толковый, хоть и ворчливый. Ну а по мелочи и хабару — ко мне.</text>
+        <next>2_ok</next>
+      </phrase>
+      <phrase id="2_ok">
+        <text>Ясно, спасибо.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_barman_bye">
+    <phrase_list>
+      <phrase id="0">
+        <text>Бывай, Борода. Пойду по делам.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <!-- ===================================================================== -->
+  <!-- МАЙОР ВЕРЕЩАГИН (my_npc_vereshagin)                                   -->
+  <!-- ===================================================================== -->
+  <dialog id="my_vereshagin_start">
+    <phrase_list>
+      <phrase id="0">
+        <text>Сержант? Заходи, дверь закрой. Разговор не для лишних ушей.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_vereshagin_not_ready">
+    <dont_has_info>my_quest_art_done</dont_has_info>
+    <dont_has_info>my_vereshagin_contract</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Я по поводу контракта в Рыжий лес, майор. Готов выслушать условия.</text>
+        <next>1_not_ready</next>
+      </phrase>
+      <phrase id="1_not_ready">
+        <text>Я знаю, кто ты, Сержант. Неделю назад в Тёмной долине ты положил двух напарников, потерял снаряжение и остался должен Бороде. Мне не нужны загнанные в угол должники. Сначала закрой свои долги в Баре. Когда Борода за тебя поручится — тогда и приходи.</text>
+        <next>2_not_ready</next>
+      </phrase>
+      <phrase id="2_not_ready">
+        <text>Понял, майор. Разберусь и вернусь.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_vereshagin_main">
+    <has_info>my_quest_art_done</has_info>
+    <dont_has_info>my_vereshagin_contract</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Борода за меня поручился, дела в баре я закрыл. Говори, что за работа в Рыжем лесу.</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Я майор Верещагин, служба безопасности «Долга». То, что ты сейчас услышишь, не подлежит разглашению. В Рыжем лесу, на участке, открывшемся после последнего выброса, образовалась аномальная зона высокой активности. Наши приборы зафиксировали там появление артефакта — предварительное обозначение «Сердце Химеры». Если данные верны, он способен стабилизировать аномальные поля в радиусе нескольких сотен метров.</text>
+        <next>2</next>
+      </phrase>
+      <phrase id="2">
+        <text>Стабилизатор полей — это не просто дорогой артефакт, это оружие. Почему вы не пошлёте своих?</text>
+        <next>3</next>
+      </phrase>
+      <phrase id="3">
+        <text>Потому что мои люди туда не дойдут. Мы пробовали дважды. Первая группа пропала без вести. Вторая вернулась... не полностью. Пси-аномалия. Двое до сих пор сидят у нас в изоляторе, кричат по ночам. Мне нужны сталкеры — те, кто умеет слушать Зону и не сходить с ума.</text>
+        <next>4</next>
+      </phrase>
+      <phrase id="4">
+        <text>Даже с деньгами нам нужен проводник, который знает старые тропы к Рыжему лесу. Без него мы просто трупы.</text>
+        <next>5</next>
+      </phrase>
+      <phrase id="5">
+        <text>Винтарь — Радион. Он согласится, если предложишь ему пять процентов от общей суммы и передашь, что это моя личная просьба. Собери его, проверь своих людей и зайди к нашему Инженеру Технологу — по моему жетону он подберёт защиту от пси-излучения.</text>
+        <next>6_accept</next>
+        <next>6_think</next>
+      </phrase>
+      <phrase id="6_think">
+        <text>Мне нужно ещё всё обдумать, майор.</text>
+        <next>7_think</next>
+      </phrase>
+      <phrase id="7_think">
+        <text>Думай. Но не тяни — аномальная активность растёт с каждым днём.</text>
+      </phrase>
+      <phrase id="6_accept">
+        <text>Поговорю с Винтарём. Условие одно: вы не вмешиваетесь, мы сами отвечаем за свои жизни.</text>
+        <next>7_accept</next>
+      </phrase>
+      <phrase id="7_accept">
+        <text>Принято. Кредит доверия к вольным сейчас скромный, так что большой аванс не жди — вот две с половиной тысячи на первые расходы и жетон-пропуск «Долга». Если нужны серьёзные деньги на сборы — загляни чуть позже, по базе есть одно неприятное дело. И последнее, Сержант... Когда найдёте «Сердце» — не слушайте его. Оно говорит. Оно зовёт. И оно врёт.</text>
+        <give_info>my_vereshagin_contract</give_info>
+        <action>ch1_quests.give_vereshagin_advance</action>
+        <action>ch1_quests.give_vintar_task</action>
+        <action>ch1_quests.give_poltos_detector_task</action>
+        <action>ch1_quests.give_visit_tech_task</action>
+        <action>ch1_quests.give_tim_task</action>
+        <next>8_accept</next>
+      </phrase>
+      <phrase id="8_accept">
+        <text>Учту, майор. Начинаем сборы.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_vereshagin_duty_quest">
+    <has_info>my_vereshagin_contract</has_info>
+    <dont_has_info>my_route_shadow</dont_has_info>
+    <dont_has_info>my_duty_investigation_done</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Майор, вы упоминали про неприятное дело по базе — что именно нужно сделать?</text>
+        <next>1_ask</next>
+        <next>2_return</next>
+        <next>3_progress</next>
+      </phrase>
+      <phrase id="1_ask">
+        <dont_has_info>my_route_duty</dont_has_info>
+        <text>Ночью со складских шкафов ушёл опечатанный контейнер с медикаментами и патронами. Следы ведут на крышу старого блокпоста у южного прохода. Вернёшь ящик — получишь три с половиной тысячи, кое-что из армейской медицины и особое расположение в нашей мастерской.</text>
+        <next>1_accept</next>
+        <next>1_later</next>
+      </phrase>
+      <phrase id="1_accept">
+        <text>Берусь. Найду ваш контейнер на юге.</text>
+        <action>ch1_quests.start_duty_investigation</action>
+      </phrase>
+      <phrase id="1_later">
+        <text>Подумаю, сначала поговорю со своими.</text>
+      </phrase>
+      <phrase id="2_return">
+        <has_info>my_route_duty</has_info>
+        <precondition>ch1_quests.has_duty_supplies</precondition>
+        <text>Вижу, не зря на окраину ходил. Нашёл наш контейнер со снабжением?</text>
+        <next>2_give</next>
+      </phrase>
+      <phrase id="2_give">
+        <text>Да, вот ящик со снабжением — всё внутри в целости.</text>
+        <action>ch1_quests.finish_duty_investigation</action>
+        <next>2_done</next>
+      </phrase>
+      <phrase id="2_done">
+        <text>Чёткая служба, Сержант! Вот три с половиной тысячи и армейский паёк с препаратами. Инженеру Технологу я передал, чтобы по запчастям для тебя не жадничал.</text>
+      </phrase>
+      <phrase id="3_progress">
+        <has_info>my_route_duty</has_info>
+        <precondition>ch1_quests.not_has_duty_supplies</precondition>
+        <text>Следы вели к старому южному проходу. Осторожнее — за стенами стая собак бродит.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_vereshagin_after">
+    <has_info>my_vereshagin_contract</has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Майор, я по поводу нашего контракта.</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Условия прежние, Сержант, и в ваши дела я не лезу, как мы и договаривались. Уговаривай Радиона, бери у Технолога всё от пси-поля и выдвигайтесь к Северным воротам. Сделаете дело чисто — расчёт будет по полной.</text>
+        <next>2</next>
+      </phrase>
+      <phrase id="2">
+        <text>Принято.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_vereshagin_bye">
+    <phrase_list>
+      <phrase id="0">
+        <text>До связи, майор.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <!-- ===================================================================== -->
+  <!-- ТОКАРЬ / МАСТЕРСКАЯ ЗА БАРОМ (tech_bar)                               -->
+  <!-- ===================================================================== -->
+  <dialog id="my_tech_bar_start">
+    <phrase_list>
+      <phrase id="0">
+        <text>Чего заглянул? По пустякам не отвлекай — у меня станок стынет.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_tech_bar_workshop">
+    <has_info>my_vintar_talked</has_info>
+    <dont_has_info>my_tech_kit_given</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Ты по поводу «Винтореза» Радиона? Боёк и затворная группа у тебя завалялись?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Верстак, тиски и руки у меня есть, а вот свободной затворной рамы под 9x39 — нет. На днях видел, как мародёры на крышу ангаров железный ящик тащили — может, там ещё лежит чего живого, если по пожарным лестницам залезешь. Ещё у долговцев на базе армейского добра хватает. Ну а если совсем приспичит, за полторы тысячи могу со своего старого разбора раму снять.</text>
+        <next>2_give_part</next>
+        <next>2_roof</next>
+        <next>2_pay</next>
+        <next>2_later</next>
+      </phrase>
+      <phrase id="2_give_part">
+        <precondition>ch1_quests.has_vintar_bolt_part</precondition>
+        <text>Вот затворная группа. Ставь на ствол Винтаря и пристреляй.</text>
+        <action>ch1_quests.finish_pistrun_kit</action>
+        <next>3_done</next>
+      </phrase>
+      <phrase id="2_roof">
+        <dont_has_info>my_roof_part_spawned</dont_has_info>
+        <text>Где именно на крыше ангаров этот ящик?</text>
+        <action>ch1_quests.spawn_roof_part_stash</action>
+        <next>3_roof</next>
+      </phrase>
+      <phrase id="3_roof">
+        <text>Над центральным пролётом, залезешь по вертикальным лестницам со двора. Смотри не сверзись.</text>
+      </phrase>
+      <phrase id="2_pay">
+        <precondition>ch1_quests.has_money_1500</precondition>
+        <text>Вот полторы тысячи — собирай из своих запасов.</text>
+        <action>ch1_quests.pay_tech_kit</action>
+        <next>3_done</next>
+      </phrase>
+      <phrase id="3_done">
+        <text>Готово. Деталь встала как литая — передай Радиону, пусть забирает обновлённый ВСС, бьёт белке в глаз.</text>
+      </phrase>
+      <phrase id="2_later">
+        <text>Ладно, скоро вернусь.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_tech_bar_bye">
+    <phrase_list>
+      <phrase id="0">
+        <text>Бывай, мастер.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <!-- ===================================================================== -->
+  <!-- ИНЖЕНЕР ТЕХНОЛОГ (machine_tech_dolg)                                  -->
+  <!-- ===================================================================== -->
+  <dialog id="my_tech_start">
+    <phrase_list>
+      <phrase id="0">
+        <text>Инструмент не трогай, под руку не лезь. Чего хотел?</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_tech_no_business">
+    <dont_has_info>my_vereshagin_contract</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Да просто смотрю, как у тебя мастерская устроена.</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Смотри глазами, а не руками. Без пропуска от Верещагина разговора не будет — работы по уши.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_tech_psy">
+    <has_info>my_vereshagin_contract</has_info>
+    <dont_has_info>my_tech_psy_started</dont_has_info>
+    <dont_has_info>my_tech_psy_done</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Мы под контрактом майора Верещагина, вот жетон. Что у тебя есть против пси-излучения в Рыжем лесу?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Я видел ребят из второй группы майора, когда их вынесли — глаза стеклянные, орут на пустую стену. Чтобы собрать нормальный тактический шлем с экранированием и подготовить пси-блокаду, мне нужен набор точного инструмента — наши его недавно в аномальном поле на южной окраине бросили. Если совсем не до того — могу прямо сейчас уступить простой респиратор за две с половиной тысячи, но в лесу в нём долго не протянешь.</text>
+        <next>2_task</next>
+        <next>3_medusa</next>
+        <next>4_cheap</next>
+        <next>2_later</next>
+      </phrase>
+      <phrase id="2_task">
+        <text>Достану инструмент с юга. Где именно его бросили?</text>
+        <give_info>my_tech_psy_started</give_info>
+        <action>ch1_quests.give_tech_psy_task</action>
+        <next>3_task</next>
+      </phrase>
+      <phrase id="3_task">
+        <text>У южных развалин. Без болтов не суйся — там «Электры» гуляют и снорки трутся.</text>
+      </phrase>
+      <phrase id="3_medusa">
+        <precondition>ch1_quests.has_art</precondition>
+        <text>Слушай, у меня с собой «Медуза» есть — пойдёт на экранирование вместо долгих поисков инструмента?</text>
+        <give_info>my_tech_psy_started</give_info>
+        <action>ch1_quests.finish_tech_with_medusa</action>
+        <action>ch1_quests.give_farewell_boroda_task</action>
+        <next>3_medusa_reply</next>
+      </phrase>
+      <phrase id="3_medusa_reply">
+        <text>«Медуза»?! Хороший камень, как раз экран гасит! Ладно, подниму для тебя готовый тактический шлем из резерва, добавлю блокады и пару пачек бронебойных 5.45 в придачу за такой материал!</text>
+      </phrase>
+      <phrase id="4_cheap">
+        <precondition>ch1_quests.has_money_2500</precondition>
+        <text>Нет времени по аномалиям ползать. Вот две с половиной тысячи — давай хотя бы простой респиратор.</text>
+        <give_info>my_tech_psy_started</give_info>
+        <action>ch1_quests.buy_tech_psy_gear</action>
+        <action>ch1_quests.give_farewell_boroda_task</action>
+        <next>4_cheap_reply</next>
+      </phrase>
+      <phrase id="4_cheap_reply">
+        <text>Дело твоё, Сержант. Забирай обычный респиратор, но в Рыжем лесу без блокады береги голову.</text>
+      </phrase>
+      <phrase id="2_later">
+        <text>Понял, загляну чуть позже.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_tech_psy_progress">
+    <has_info>my_tech_psy_started</has_info>
+    <dont_has_info>my_tech_psy_done</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Я насчёт заказа на пси-защиту.</text>
+        <next>1_ready</next>
+        <next>1_crafting</next>
+        <next>1_options</next>
+      </phrase>
+      <phrase id="1_ready">
+        <has_info>my_tech_craft_ready</has_info>
+        <text>Всё готово, Сержант! Забирай тактический шлем, «Пси-блокаду» и пару армейских аптечек сверху.</text>
+        <next>1_take</next>
+      </phrase>
+      <phrase id="1_take">
+        <text>Отличная работа, Инженер. Забираю.</text>
+        <action>ch1_quests.finish_tech_psy_tools</action>
+        <action>ch1_quests.give_farewell_boroda_task</action>
+      </phrase>
+      <phrase id="1_crafting">
+        <has_info>my_tech_crafting</has_info>
+        <dont_has_info>my_tech_craft_ready</dont_has_info>
+        <text>Сборка ещё идёт — часа три подождать надо, фильтр просушить и контур проверить. Я дам знать на частоту, как закончу.</text>
+      </phrase>
+      <phrase id="1_options">
+        <dont_has_info>my_tech_crafting</dont_has_info>
+        <dont_has_info>my_tech_craft_ready</dont_has_info>
+        <text>Ну что, вытащил инструмент из аномалий?</text>
+        <next>2_tools</next>
+        <next>3_medusa</next>
+        <next>4_cheap</next>
+        <next>5_wait</next>
+      </phrase>
+      <phrase id="2_tools">
+        <precondition>ch1_quests.has_tech_tools</precondition>
+        <text>Вот инструменты с южного поля. Берись за сборку.</text>
+        <action>ch1_quests.start_tech_psy_craft</action>
+        <next>2_tools_reply</next>
+      </phrase>
+      <phrase id="2_tools_reply">
+        <text>Золотые руки, Сержант! Берусь за работу — загляни часа через три, как раз успеешь остальные сборы закончить.</text>
+      </phrase>
+      <phrase id="3_medusa">
+        <precondition>ch1_quests.has_art</precondition>
+        <text>Инструмент не нашёл, но есть чистая «Медуза» — подойдёт вместо него для экрана?</text>
+        <action>ch1_quests.finish_tech_with_medusa</action>
+        <action>ch1_quests.give_farewell_boroda_task</action>
+        <next>3_medusa_reply</next>
+      </phrase>
+      <phrase id="3_medusa_reply">
+        <text>«Медуза»?! Отличный камень, как раз фон снимает! Подниму для тебя готовый тактический шлем из резерва, добавлю блокады и пару пачек бронебойных 5.45 в придачу!</text>
+      </phrase>
+      <phrase id="4_cheap">
+        <precondition>ch1_quests.has_money_2500</precondition>
+        <text>Нет времени туда больше ходить. Вот две с половиной тысячи — давай хотя бы простой респиратор.</text>
+        <action>ch1_quests.buy_tech_psy_gear</action>
+        <action>ch1_quests.give_farewell_boroda_task</action>
+        <next>4_cheap_reply</next>
+      </phrase>
+      <phrase id="4_cheap_reply">
+        <text>Дело твоё, Сержант. Забирай обычный респиратор, но в Рыжем лесу без блокады береги голову.</text>
+      </phrase>
+      <phrase id="5_wait">
+        <text>Пока ещё ищу — вернусь позже.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_tech_services">
+    <has_info>my_vereshagin_contract</has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Можешь помочь ещё с парой дел вне основного заказа?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Смотря что нужно. Если техника или запчасти под рукой барахлят — гляну за сходную цену.</text>
+        <next>2_det</next>
+        <next>2_det_nomoney</next>
+        <next>2_part</next>
+        <next>2_back</next>
+      </phrase>
+      <phrase id="2_det">
+        <precondition>ch1_quests.has_broken_detector</precondition>
+        <precondition>ch1_quests.has_money_500</precondition>
+        <text>Починишь севший детектор Полтоса за 500 рублей?</text>
+        <action>ch1_quests.tech_fix_detector</action>
+        <next>3_det</next>
+      </phrase>
+      <phrase id="3_det">
+        <text>Пара минут паяльником и свежая батарейка — готово! Отдавай Коле, теперь прибор работает как новый.</text>
+      </phrase>
+      <phrase id="2_det_nomoney">
+        <precondition>ch1_quests.has_broken_detector</precondition>
+        <precondition>ch1_quests.not_has_money_500</precondition>
+        <text>Починишь севший детектор Полтоса?</text>
+        <next>3_det_nomoney</next>
+      </phrase>
+      <phrase id="3_det_nomoney">
+        <text>Батарея в ноль села и плата закисла. За спасибо ковыряться не стану — приноси 500 рублей, перепаяю.</text>
+      </phrase>
+      <phrase id="2_part">
+        <has_info>my_vintar_talked</has_info>
+        <dont_has_info>my_tech_kit_given</dont_has_info>
+        <precondition>ch1_quests.can_buy_tech_part</precondition>
+        <text>Продашь запасную затворную группу для ВСС Винтаря?</text>
+        <action>ch1_quests.buy_part_from_tech</action>
+        <next>3_part</next>
+      </phrase>
+      <phrase id="3_part">
+        <text>Держи, для своих по совести отпускаю. Передашь Токарю в Бар, пусть соберёт ствол Радиону.</text>
+      </phrase>
+      <phrase id="2_back">
+        <text>Ничего, потом загляну.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_tech_psy_after">
+    <has_info>my_tech_psy_done</has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Как думаешь, эта защита точно удержит?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>От фона и наведённого морока прикроет. А если попадёте в саму пасть пси-аномалии — никакие таблетки не помогут, только ноги и трезвая башка. Так что слушай Винтаря.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_tech_bye">
+    <phrase_list>
+      <phrase id="0">
+        <text>Бывай, мастер.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <!-- ===================================================================== -->
+  <!-- ПИСТРУН (my_npc_pistrun)                                              -->
+  <!-- ===================================================================== -->
+  <dialog id="my_pistrun_start">
+    <phrase_list>
+      <phrase id="0">
+        <text>Ствол убери, не создавай толкучку на входе. Проходи в зал.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_pistrun_evidence">
+    <has_info>my_vintar_invest_evidence</has_info>
+    <dont_has_info>my_vintar_debt_paid</dont_has_info>
+    <dont_has_info>my_pistrun_resolved</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Пиструн, разговор есть. У меня на руках накладная Валета — три ящика тушёнки и ремкомплект ушли тебе на перепродажу, а долг повесили на Винтаря.</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Тсс, не ори на весь бар! Вляпался я тогда с этим Валетом... Слушай, Борода про меня ещё не в курсе. Забирай шесть сотен и пачку 5.45 за молчание — забудь моё имя в этой бумажке, а с Валетом сам три.</text>
+        <next>2_bribe</next>
+        <next>2_refuse</next>
+      </phrase>
+      <phrase id="2_bribe">
+        <text>Давай деньги и патроны. Но бумагу я всё равно придержу при себе.</text>
+        <give_info>my_pistrun_resolved</give_info>
+        <action>ch1_quests.pistrun_hush_reward</action>
+        <next>3_bribe</next>
+      </phrase>
+      <phrase id="3_bribe">
+        <text>Вот, держи. И не свети этой бумагой лишний раз у входа.</text>
+      </phrase>
+      <phrase id="2_refuse">
+        <text>Подавись своей подачкой. Борода всё равно узнает, кто тут крысятничает.</text>
+        <give_info>my_pistrun_resolved</give_info>
+        <next>3_refuse</next>
+      </phrase>
+      <phrase id="3_refuse">
+        <text>Зря ты так, Сержант. Не в свои дела лезешь.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_pistrun_after">
+    <has_info>my_bar_discount</has_info>
+    <dont_has_info>my_pistrun_resolved</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Ну что, Пиструн, как торговля тушёнкой идёт?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Борода уже шкуру с меня спустил из-за твоей накладной... Проваливай к стойке, пока я добрый.</text>
+        <give_info>my_pistrun_resolved</give_info>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_pistrun_bye">
+    <phrase_list>
+      <phrase id="0">
+        <text>Бывай.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+</game_dialogs>

@@ -1,0 +1,299 @@
+-- =====================================================================
+-- mod_ambient.script
+-- Универсальный движок фонового звука (по зонам AREAS) и 3D-радио.
+-- Настройки задаются таблицей конфигурации для конкретной локации.
+-- =====================================================================
+
+local dbg          = mod_utils.dbg
+local sound_exists = mod_utils.sound_exists
+
+local instances = {}
+
+function numbered(prefix, n)
+    local t = {}
+    for i = 1, n do t[i] = prefix .. i end
+    return t
+end
+
+local function in_area(areas, p)
+    if not areas then return false end
+    for _, a in ipairs(areas) do
+        if p.x >= a.x1 and p.x <= a.x2
+           and p.z >= a.z1 and p.z <= a.z2
+           and p.y >= a.y1 and p.y <= a.y2 then
+            return true
+        end
+    end
+    return false
+end
+
+local function find_files(st)
+    if st.files_ok then return st.files_ok end
+    local list = {}
+    for _, f in ipairs(st.cfg.ambient_files or {}) do
+        local ex = sound_exists(f)
+        if ex == nil or ex then
+            list[#list + 1] = f
+        else
+            dbg("MOD_AMBIENT: нет файла %s.ogg", f)
+        end
+    end
+    st.files_ok = list
+    return list
+end
+
+local function set_volume(st, v)
+    if st.no_volume or not st.snd then return end
+    local ok = pcall(function() st.snd.volume = v end)
+    if not ok then st.no_volume = true end
+end
+
+local function stop_sound(st)
+    if st.snd then pcall(function() st.snd:stop() end) end
+    st.snd, st.cur_vol = nil, 0
+end
+
+local function start_sound(st)
+    local list = find_files(st)
+    if #list == 0 then return false end
+    local path = list[math.random(#list)]
+    local ok, err = pcall(function()
+        st.snd = sound_object(path)
+        set_volume(st, 0)
+        local flags = sound_object.s2d
+        if sound_object.looped then flags = flags + sound_object.looped end
+        st.snd:play(db.actor, 0, flags)
+    end)
+    if not ok then
+        dbg("MOD_AMBIENT: ошибка запуска %s: %s", path, tostring(err))
+        st.snd = nil
+        return false
+    end
+    st.cur_vol = 0
+    dbg("MOD_AMBIENT: включён %s", path)
+    return true
+end
+
+-- ---- радио ------------------------------------------------------------
+local function radio_prepare(st)
+    local cfg = st.cfg
+    local r = st.radio
+    if r.ready then return end
+    r.ready = true
+    r.songs = {}
+    for _, f in ipairs(cfg.radio_songs or {}) do
+        local ex = sound_exists(f)
+        if ex == nil or ex then
+            r.songs[#r.songs + 1] = f
+        else
+            dbg("MOD_AMBIENT: радио: нет файла %s.ogg", f)
+        end
+    end
+    if cfg.radio_noise then
+        local ex = sound_exists(cfg.radio_noise)
+        if ex == nil or ex then
+            r.noise = cfg.radio_noise
+        else
+            dbg("MOD_AMBIENT: радио: нет шума %s.ogg (играем без него)", cfg.radio_noise)
+        end
+    end
+    r.next = (cfg.radio_start_noise and r.noise) and "noise" or "song"
+end
+
+local function radio_volume(cfg, d)
+    local vol = cfg.radio_volume or 0.8
+    if not cfg.radio_fade then return vol end
+    local full = cfg.radio_full_dist or 3.0
+    local rad  = cfg.radio_radius or 15.0
+    local k = 1 - (d - full) / (rad - full)
+    if k > 1 then k = 1 elseif k < 0 then k = 0 end
+    return vol * k
+end
+
+local function radio_stop(st)
+    local r = st.radio
+    if r.snd then pcall(function() r.snd:stop() end) end
+    r.snd = nil
+    r.next = nil
+    r.ready = false
+end
+
+local function radio_play(st, path, d, now)
+    local cfg = st.cfg
+    local r = st.radio
+    local pos = st.radio_vec
+    local ok, err = pcall(function()
+        r.snd = sound_object(path)
+        pcall(function() r.snd.volume = radio_volume(cfg, d) end)
+        r.snd:play_at_pos(db.actor, pos, 0, sound_object.s3d)
+    end)
+    if not ok then
+        dbg("MOD_AMBIENT: радио: ошибка запуска %s: %s", path, tostring(err))
+        r.snd = nil
+        return false
+    end
+    r.t0 = now
+    dbg("MOD_AMBIENT: радио: %s", path)
+    return true
+end
+
+local function update_radio(st)
+    local cfg = st.cfg
+    local r = st.radio
+    if not st.radio_enabled or not st.radio_vec then return end
+    if cfg.radio_start_info and not has_alife_info(cfg.radio_start_info) then return end
+
+    local now = time_global()
+    local d = db.actor:position():distance_to(st.radio_vec)
+    local radius = cfg.radio_radius or 15.0
+
+    if r.snd then
+        if d > radius + 3 then radio_stop(st); return end
+        pcall(function() r.snd.volume = radio_volume(cfg, d) end)
+        if now - r.t0 > 300 and not r.snd:playing() then
+            r.snd = nil
+            r.next = (r.next == "noise") and "song" or "noise"
+        end
+        return
+    end
+
+    if d > radius then return end
+    radio_prepare(st)
+    if #r.songs == 0 then st.radio_enabled = false; return end
+
+    if r.next == "noise" and r.noise then
+        if not radio_play(st, r.noise, d, now) then r.next = "song" end
+    else
+        local path = r.songs[math.random(#r.songs)]
+        if #r.songs > 1 and path == r.last then path = r.songs[math.random(#r.songs)] end
+        r.last = path
+        if radio_play(st, path, d, now) then r.next = "song" else st.radio_enabled = false end
+    end
+end
+
+-- ---- "random": одиночные звуки, пока игрок в зоне ---------------------
+local function update_random(st, now, inside)
+    local cfg = st.cfg
+    local min_ms = cfg.random_min_ms or 8000
+    local max_ms = cfg.random_max_ms or 25000
+
+    if st.snd then
+        if now - st.rnd_t0 > 300 and not st.snd:playing() then
+            st.snd = nil
+            st.rnd_next = now + min_ms + math.random() * (max_ms - min_ms)
+        end
+    end
+    if not inside then st.rnd_next = 0; return end
+    if st.snd then return end
+    if st.rnd_next == 0 then
+        st.rnd_next = now + min_ms + math.random() * (max_ms - min_ms)
+        return
+    end
+    if now < st.rnd_next then return end
+
+    local list = find_files(st)
+    if #list == 0 then st.ambient_enabled = false; return end
+    local path = list[math.random(#list)]
+    if #list > 1 and path == st.rnd_last then path = list[math.random(#list)] end
+    st.rnd_last = path
+
+    local ok, err = pcall(function()
+        st.snd = sound_object(path)
+        if cfg.ambient_volume then pcall(function() st.snd.volume = cfg.ambient_volume end) end
+        if st.ambient_vec then
+            st.snd:play_at_pos(db.actor, st.ambient_vec, 0, sound_object.s3d)
+        else
+            st.snd:play(db.actor, 0, sound_object.s2d)
+        end
+    end)
+    if ok then
+        st.rnd_t0 = now
+        dbg("MOD_AMBIENT: %s", path)
+    else
+        dbg("MOD_AMBIENT: ошибка запуска %s: %s", path, tostring(err))
+        st.snd = nil
+        st.rnd_next = now + 30000
+    end
+end
+
+-- ---- публичный интерфейс ----------------------------------------------
+function create(cfg)
+    local st = {
+        cfg             = cfg,
+        ambient_enabled = cfg.ambient_enabled ~= false,
+        radio_enabled   = cfg.radio_enabled == true,
+        ambient_vec     = cfg.ambient_pos and vector():set(cfg.ambient_pos[1], cfg.ambient_pos[2], cfg.ambient_pos[3]) or nil,
+        radio_vec       = cfg.radio_pos and vector():set(cfg.radio_pos[1], cfg.radio_pos[2], cfg.radio_pos[3]) or nil,
+        snd             = nil,
+        cur_vol         = 0,
+        files_ok        = nil,
+        no_volume       = false,
+        rnd_next        = 0,
+        rnd_last        = nil,
+        rnd_t0          = 0,
+        last_update     = 0,
+        radio           = { snd = nil, t0 = 0, next = nil, last = nil, songs = nil, noise = nil, ready = false },
+    }
+    st.update = function()
+        update(st)
+    end
+    st.stop = function()
+        stop_sound(st)
+        radio_stop(st)
+    end
+    instances[#instances + 1] = st
+    return st
+end
+
+function update(st)
+    if db.actor == nil or st == nil then return end
+
+    local now = time_global()
+    if now - st.last_update < 100 then return end
+    local dt = (st.last_update == 0) and 100 or (now - st.last_update)
+    st.last_update = now
+
+    if dt < 0 then dt = 0 elseif dt > 500 then dt = 500 end
+
+    pcall(update_radio, st)
+    if not st.ambient_enabled then return end
+
+    local cfg = st.cfg
+    if cfg.start_info and not has_alife_info(cfg.start_info) then return end
+
+    local inside = in_area(cfg.areas, db.actor:position())
+
+    if cfg.ambient_mode == "random" then
+        update_random(st, now, inside)
+        return
+    end
+
+    if not st.snd then
+        if not inside then return end
+        if #find_files(st) == 0 then st.ambient_enabled = false; return end
+        if not start_sound(st) then return end
+    end
+
+    if st.no_volume then
+        if not inside then stop_sound(st) end
+        return
+    end
+
+    local target_vol = cfg.ambient_volume or 0.6
+    local fade_in    = cfg.fade_in_ms or 1500
+    local fade_out   = cfg.fade_out_ms or 2000
+
+    if inside then
+        st.cur_vol = math.min(target_vol, st.cur_vol + target_vol * dt / fade_in)
+    else
+        st.cur_vol = math.max(0, st.cur_vol - target_vol * dt / fade_out)
+    end
+    set_volume(st, st.cur_vol)
+    if not inside and st.cur_vol <= 0 then stop_sound(st) end
+end
+
+function stop_all()
+    for _, st in ipairs(instances) do
+        pcall(st.stop)
+    end
+end

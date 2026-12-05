@@ -1,0 +1,183 @@
+-- =====================================================================
+-- mod_ui_effects.script
+-- Экранные эффекты (затемнение «пробуждения» и титр названия главы).
+-- =====================================================================
+
+local function interp_alpha(t, keys)
+    if t <= keys[1][1] then return keys[1][2] end
+    for i = 2, #keys do
+        if t <= keys[i][1] then
+            local a, b = keys[i - 1], keys[i]
+            local u = (t - a[1]) / (b[1] - a[1])
+            u = u * u * (3 - 2 * u)
+            return a[2] + (b[2] - a[2]) * u
+        end
+    end
+    return keys[#keys][2]
+end
+
+local function set_black_alpha(st, a)
+    a = math.floor(a + 0.5)
+    if a < 0 then a = 0 elseif a > 255 then a = 255 end
+    if st.last_a == a then return end
+    st.last_a = a
+    local w, c = st.wnd, GetARGB(a, 255, 255, 255)
+    if w.SetTextureColor then w:SetTextureColor(c) end
+    if w.SetColor then w:SetColor(c) end
+end
+
+local function create_black_wnd(cfg)
+    local xml_file = cfg.xml_file or "my_blink.xml"
+    local ok, w = pcall(function()
+        local xml = CScriptXmlInit()
+        xml:ParseFile(xml_file)
+        return xml:InitStatic("black", nil)
+    end)
+    if ok and w then return w end
+
+    w = CUIStatic()
+    if w.Init then
+        w:Init(0, 0, 1024, 768)
+    elseif w.SetWndRect then
+        w:SetWndRect(Frect():set(0, 0, 1024, 768))
+    else
+        w:SetWndPos(vector2():set(0, 0))
+        w:SetWndSize(vector2():set(1024, 768))
+    end
+    if w.SetStretchTexture then w:SetStretchTexture(true) end
+    w:InitTexture(cfg.blink_texture or "ui\\my_black")
+    return w
+end
+
+local function set_title_alpha(st, a)
+    local w = st.cover
+    if not w then return end
+    local k = 255 - math.floor(a + 0.5)
+    if k < 0 then k = 0 elseif k > 255 then k = 255 end
+    if st.title_a == k then return end
+    st.title_a = k
+    local c = GetARGB(k, 255, 255, 255)
+    if w.SetTextureColor then w:SetTextureColor(c) end
+    if w.SetColor then w:SetColor(c) end
+end
+
+local function create_title_wnd(cfg)
+    local xml = CScriptXmlInit()
+    xml:ParseFile(cfg.xml_file or "my_blink.xml")
+    local w = xml:InitStatic("title", nil)
+    local cover = xml:InitStatic("cover", nil)
+
+    local text = game.translate_string(cfg.title_id)
+    if text == nil or text == "" or text == cfg.title_id then
+        text = cfg.title_fallback or ""
+    end
+    if not pcall(function() w:SetText(text) end) then
+        pcall(function() w:TextControl():SetText(text) end)
+    end
+    if cfg.title_force_color then
+        local c = GetARGB(255, 255, 255, 255)
+        if not pcall(function() w:SetTextColor(c) end) then
+            pcall(function() w:TextControl():SetTextColor(c) end)
+        end
+    end
+    return w, cover
+end
+
+function create(cfg)
+    return {
+        cfg     = cfg,
+        wnd     = nil,
+        last_a  = nil,
+        done    = false,
+        readded = false,
+        title   = nil,
+        cover   = nil,
+        title_a = nil,
+    }
+end
+
+function hide_title(st)
+    if st.title then
+        pcall(function() get_hud():RemoveDialogToRender(st.title) end)
+        st.title = nil
+    end
+    if st.cover then
+        pcall(function() get_hud():RemoveDialogToRender(st.cover) end)
+        st.cover = nil
+    end
+end
+
+function hide_all(st)
+    if not st then return end
+    hide_title(st)
+    if st.wnd then
+        pcall(function() get_hud():RemoveDialogToRender(st.wnd) end)
+        st.wnd = nil
+    end
+    st.done = true
+end
+
+function show(st)
+    if st.wnd or st.done then return end
+    pcall(level.hide_indicators_safe)
+    local w = create_black_wnd(st.cfg)
+    st.wnd = w
+    st.last_a = nil
+    set_black_alpha(st, 255)
+    get_hud():AddDialogToRender(w)
+
+    if st.cfg.title_enabled then
+        local ok, tw, cover = pcall(create_title_wnd, st.cfg)
+        if ok and tw and cover then
+            st.title, st.cover = tw, cover
+            st.title_a = nil
+            set_title_alpha(st, 0)
+            get_hud():AddDialogToRender(tw)
+            get_hud():AddDialogToRender(cover)
+        end
+    end
+end
+
+function title_total_ms(cfg)
+    if not (cfg.blink_enabled and cfg.title_enabled) then return 0 end
+    local keys = cfg.title_keys
+    return keys[#keys][1] + (cfg.title_pause_ms or 0)
+end
+
+function update(st, intro_step, t0, t_title, info_done)
+    local cfg = st.cfg
+    if not cfg.blink_enabled or st.done then return end
+
+    if intro_step == 0 then
+        if not has_alife_info(info_done) then show(st) end
+        return
+    end
+    if not st.wnd then return end
+    if intro_step >= 3 then hide_all(st); return end
+
+    local now = time_global()
+
+    if intro_step == 2 then
+        set_black_alpha(st, 255)
+        if st.title then
+            local t = now - t_title
+            if t >= cfg.title_keys[#cfg.title_keys][1] then
+                hide_title(st)
+            else
+                set_title_alpha(st, interp_alpha(t, cfg.title_keys))
+            end
+        end
+        return
+    end
+
+    if st.title then hide_title(st) end
+    if not st.readded then
+        st.readded = true
+        pcall(function() get_hud():RemoveDialogToRender(st.wnd) end)
+        get_hud():AddDialogToRender(st.wnd)
+    end
+
+    local t = now - t0
+    if t >= cfg.blink_keys[#cfg.blink_keys][1] then hide_all(st); return end
+    set_black_alpha(st, interp_alpha(t, cfg.blink_keys))
+end

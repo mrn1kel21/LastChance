@@ -1,0 +1,50 @@
+[logic]
+active = {~50} remark@guard, remark@caution
+
+[smart_terrains]
+none = true
+
+[remark@guard]
+anim = guard
+meet = meet@dolg_guard
+combat_ignore_cond = {=actor_enemy} false, true
+combat_ignore_keep_when_attacked = true
+danger = danger@ignore
+gather_items_enabled = false
+help_wounded_enabled = false
+corpse_detection_enabled = false
+
+[remark@caution]
+anim = guard_chasovoy
+meet = meet@dolg_guard
+combat_ignore_cond = {=actor_enemy} false, true
+combat_ignore_keep_when_attacked = true
+danger = danger@ignore
+gather_items_enabled = false
+help_wounded_enabled = false
+corpse_detection_enabled = false
+
+[danger@ignore]
+ignore_distance = 0
+ignore_distance_corpse = 0
+ignore_distance_sound = 0
+ignore_distance_hit = 0
+
+[meet@dolg_guard]
+use = true
+allow_break = true
+abuse = false
+trade_enable = false
+meet_on_talking = false
+close_distance = {=actor_has_weapon} 3, 0
+close_anim = {=actor_has_weapon} threat_na, nil
+close_victim = {=actor_has_weapon} actor, nil
+close_snd_distance = {=actor_has_weapon} 3, 0
+close_snd_hello = {=actor_has_weapon} meet_hide_weapon, nil
+close_snd_bye = nil
+far_distance = 0
+far_anim = nil
+far_snd_distance = 0
+far_snd = nil
+far_victim = nil
+snd_on_use = nil

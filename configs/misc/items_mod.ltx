@@ -1,0 +1,131 @@
+; =====================================================================
+; Кастомные предметы мода (Глава 1 — Бар)
+; =====================================================================
+[my_thermos_tea]:energy_drink
+$spawn              = "food and drugs\my_thermos_tea"
+inv_name            = my_thermos_tea_name
+inv_name_short      = my_thermos_tea_name
+description         = my_thermos_tea_descr
+inv_weight          = 0.9
+empty_weight        = 0.25
+cost                = 500
+
+use_condition       = true
+eat_portions_num    = 5
+remove_after_use    = false
+
+inv_grid_width      = 1
+inv_grid_height     = 2
+inv_grid_x          = 14
+inv_grid_y          = 23
+
+; Базовая заготовка квестовых предметов
+[my_quest_item_base]:identity_immunities
+GroupControlSection = spawn_group
+discovery_dependency =
+cform               = skeleton
+class               = II_ATTCH
+inv_weight          = 0.05
+cost                = 0
+quest_item          = true
+can_trade           = false
+auto_attach         = false
+
+[my_duty_pass]:my_quest_item_base
+visual              = dynamics\devices\dev_flash_1\dev_flash_1.ogf
+inv_name            = my_duty_pass_name
+inv_name_short      = my_duty_pass_name
+description         = my_duty_pass_descr
+inv_grid_width      = 1
+inv_grid_height     = 1
+inv_grid_x          = 11
+inv_grid_y          = 22
+
+[my_vintar_debt_paper]:my_quest_item_base
+visual              = dynamics\equipments\documents_1.ogf
+inv_name            = my_vintar_debt_paper_name
+inv_name_short      = my_vintar_debt_paper_name
+description         = my_vintar_debt_paper_descr
+inv_grid_width      = 1
+inv_grid_height     = 1
+inv_grid_x          = 11
+inv_grid_y          = 23
+
+[my_vintar_bolt_part]:my_quest_item_base
+visual              = dynamics\equipments\documents_3.ogf
+inv_name            = my_vintar_bolt_part_name
+inv_name_short      = my_vintar_bolt_part_name
+description         = my_vintar_bolt_part_descr
+inv_weight          = 0.45
+inv_grid_width      = 1
+inv_grid_height     = 1
+inv_grid_x          = 16
+inv_grid_y          = 12
+
+[my_valet_detector_broken]:my_quest_item_base
+visual              = dynamics\devices\dev_datchik_2\dev_datchik_2.ogf
+inv_name            = my_valet_detector_broken_name
+inv_name_short      = my_valet_detector_broken_name
+description         = my_valet_detector_broken_descr
+inv_weight          = 0.35
+inv_grid_width      = 1
+inv_grid_height     = 1
+inv_grid_x          = 6
+inv_grid_y          = 13
+
+[my_valet_detector_fixed]:my_quest_item_base
+visual              = dynamics\devices\dev_datchik_2\dev_datchik_2.ogf
+inv_name            = my_valet_detector_fixed_name
+inv_name_short      = my_valet_detector_fixed_name
+description         = my_valet_detector_fixed_descr
+inv_weight          = 0.35
+inv_grid_width      = 1
+inv_grid_height     = 1
+inv_grid_x          = 6
+inv_grid_y          = 13
+
+[my_duty_supplies_pack]:my_quest_item_base
+visual              = dynamics\box\box_1a.ogf
+inv_name            = my_duty_supplies_pack_name
+inv_name_short      = my_duty_supplies_pack_name
+description         = my_duty_supplies_pack_descr
+inv_weight          = 2.2
+inv_grid_width      = 2
+inv_grid_height     = 1
+inv_grid_x          = 16
+inv_grid_y          = 12
+
+; Читаемые документы (используются из рюкзака -> открывают UI-просмотр в mod_bar_ui.script)
+[my_bar_evidence_note]:booster
+visual              = dynamics\equipments\documents_5.ogf
+inv_name            = my_bar_evidence_note_name
+inv_name_short      = my_bar_evidence_note_name
+description         = my_bar_evidence_note_descr
+inv_weight          = 0.02
+cost                = 0
+quest_item          = true
+can_trade           = false
+use_condition       = true
+eat_portions_num    = 100
+remove_after_use    = false
+inv_grid_width      = 2
+inv_grid_height     = 1
+inv_grid_x          = 3
+inv_grid_y          = 22
+
+[my_shadow_map_note]:booster
+visual              = dynamics\equipments\documents_6.ogf
+inv_name            = my_shadow_map_note_name
+inv_name_short      = my_shadow_map_note_name
+description         = my_shadow_map_note_descr
+inv_weight          = 0.02
+cost                = 0
+quest_item          = true
+can_trade           = false
+use_condition = true
+eat_portions_num    = 100
+remove_after_use    = false
+inv_grid_width      = 1
+inv_grid_height     = 1
+inv_grid_x          = 11
+inv_grid_y          = 22

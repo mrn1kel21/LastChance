@@ -1,0 +1,750 @@
+<?xml version="1.0" encoding="windows-1251" ?>
+<game_dialogs>
+
+  <!-- ===================================================================== -->
+  <!-- ВАЛЕТ (my_npc_valet)                                                  -->
+  <!-- ===================================================================== -->
+  <dialog id="my_valet_start">
+    <phrase_list>
+      <phrase id="0">
+        <text>О, какие люди в баре. Здорово, Сержант. Чай остыл, или в картишки да в кости перекинуться зашёл?</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_valet_detector">
+    <has_info>my_vereshagin_contract</has_info>
+    <has_info>my_poltos_talked</has_info>
+    <dont_has_info>my_poltos_ready</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Хватит трепаться, Валет. У тебя детектор Полтоса, который он заложил. Мне нужен прибор.</text>
+        <next>1_remind</next>
+        <next>1_lost</next>
+        <next>1_first</next>
+      </phrase>
+
+      <phrase id="1_remind">
+        <has_info>my_tower_det_spawned</has_info>
+        <text>Я ж тебе уже всё выложил: лезь по лестницам на северную вышку, там в рюкзаке лежит. Батарея в нём, небось, села, да и у дороги внизу посматривай по сторонам.</text>
+      </phrase>
+
+      <phrase id="1_lost">
+        <has_info>my_valet_dice_lost</has_info>
+        <dont_has_info>my_tower_det_spawned</dont_has_info>
+        <text>Ну что, картёжник, продул в кости? За просто так теперь не скажу, куда прибор дел — выкладывай тысячу за наводку, либо неси стоящий артефакт.</text>
+        <next>2_pay_lost</next>
+        <next>2_shadow</next>
+        <next>2_medusa</next>
+        <next>2_later</next>
+      </phrase>
+
+      <phrase id="1_first">
+        <dont_has_info>my_valet_dice_played</dont_has_info>
+        <dont_has_info>my_tower_det_spawned</dont_has_info>
+        <text>Ха, гляди-ка, сам Сержант за должника вписался! Только прибор я при себе не таскаю — долговские патрули по бару шастают, пришлось скинуть в одно тихое место. За так наводку не дам: полторы тысячи за адрес. Либо кинем кости в «двадцать одно» — выиграешь, и место расскажу бесплатно, и из моего банка получишь.</text>
+        <next>2_dice</next>
+        <next>2_medusa</next>
+        <next>2_shadow</next>
+        <next>2_full</next>
+        <next>2_later</next>
+      </phrase>
+
+      <phrase id="2_dice">
+        <precondition>ch1_quests.can_play_valet_dice</precondition>
+        <text>Давай раскинем кости в «двадцать одно». Ставлю четыреста рублей против места тайника!</text>
+        <action>ch1_quests.start_valet_dice_game</action>
+        <next>3_dice</next>
+      </phrase>
+      <phrase id="3_dice">
+        <text>А ты азартный, Сержант! Ставка принята — кидаем кости!</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+
+      <phrase id="2_medusa">
+        <precondition>ch1_quests.has_art</precondition>
+        <text>Держи «Медузу» вместо денег, но сдачу накинешь. Говори, где спрятал прибор Коли.</text>
+        <action>ch1_quests.finish_valet_with_medusa</action>
+        <next>3_info</next>
+      </phrase>
+
+      <phrase id="2_shadow">
+        <has_info>my_route_shadow</has_info>
+        <precondition>ch1_quests.has_money_500</precondition>
+        <text>Я от Бороды по нашему общему делу. Держи пятьсот и говори, где детектор.</text>
+        <action>ch1_quests.pay_valet_info_500</action>
+        <next>3_info</next>
+      </phrase>
+
+      <phrase id="2_pay_lost">
+        <precondition>ch1_quests.has_money_1000</precondition>
+        <text>Забирай тысячу. Где детектор?</text>
+        <action>ch1_quests.pay_valet_info_1000</action>
+        <next>3_info</next>
+      </phrase>
+
+      <phrase id="2_full">
+        <precondition>ch1_quests.has_money_1500</precondition>
+        <text>Забирай полторы тысячи и говори, где закладка.</text>
+        <action>ch1_quests.pay_valet_info_1500</action>
+        <next>3_info</next>
+      </phrase>
+
+      <phrase id="3_info">
+        <text>На самом верху северной вышки, в старом рюкзаке. Только батарея там наверняка села напрочь — без долговского техника не оживишь. Да и у подножия вчера какие-то мутные типы крутились, гляди в оба.</text>
+      </phrase>
+
+      <phrase id="2_later">
+        <text>Подожди, я ещё вернусь.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_valet_happening">
+    <phrase_list>
+      <phrase id="0">
+        <text>Смотрю, ты с Полтосом вчера хорошо посидел. Как обстановка в баре?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Скучновато, если честно. Полтос твой — человек золотой, но в покер садится с таким лицом, будто на заводе смену отстоял: всё на лбу написано. Потому и ушёл с пустым рюкзаком. А так тихо, только дождь по крыше барабанит, да «Долг» всё чаще людей с базы дёргает.</text>
+        <next>2_why</next>
+        <next>2_ok</next>
+      </phrase>
+      <phrase id="2_why">
+        <text>Зачем дёргают?</text>
+        <next>3</next>
+      </phrase>
+      <phrase id="3">
+        <text>А кто их, кадровых, разберёт. То патрули усиливают, то в сторону Рыжего леса косятся. Я в их секреты не лезу — мне за столом спокойнее.</text>
+        <next>2_ok</next>
+      </phrase>
+      <phrase id="2_ok">
+        <text>Понятно. Сиди дальше, картёжник.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_valet_news">
+    <phrase_list>
+      <phrase id="0">
+        <text>Слухов интересных не приносили?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Говорят, после выброса зверьё из низин ближе к промзоне подтянулось. Да и в самом Рыжем лесу будто бы всё с катушек слетело — кто туда совался, обратно либо не вышел, либо двух слов связать не мог.</text>
+        <next>2_where</next>
+        <next>2_ok</next>
+      </phrase>
+      <phrase id="2_where">
+        <text>И много таких было?</text>
+        <next>3</next>
+      </phrase>
+      <phrase id="3">
+        <text>Да даже у долговцев, говорят, целая группа там сгинула. Так что если сам на север собрался — сто раз подумай, прежде чем за ворота шагнуть.</text>
+        <next>2_ok</next>
+      </phrase>
+      <phrase id="2_ok">
+        <text>За совет спасибо. Разберусь.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_valet_health">
+    <phrase_list>
+      <phrase id="0">
+        <text>Как сам, Валет? Не жмёт карман чужое добро?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>У нас всё по-честному, Сержант: кто проиграл, тот платит. Я стволом у виска никого за стол не тащу. Живой, сытый — для Зоны уже удача.</text>
+        <next>2</next>
+      </phrase>
+      <phrase id="2">
+        <text>Ну смотри, чтоб удача не отвернулась.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_valet_bye">
+    <phrase_list>
+      <phrase id="0">
+        <text>Ладно, бывай.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <!-- ===================================================================== -->
+  <!-- ПОЛТОС / КОЛЯ (my_npc_poltos)                                         -->
+  <!-- ===================================================================== -->
+  <dialog id="my_poltos_start">
+    <phrase_list>
+      <phrase id="0">
+        <text>Ну что, Серёга? Как дела с нашими сборами?</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_poltos_intro">
+    <dont_has_info>my_intro_talk_poltos</dont_has_info>
+    <dont_has_info>my_boroda_contract_info</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Серёга, друг мой сердечный! Ты чего такой кислый стоишь, как будто Зона тебе лично в чай нассала?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Коля, сколько ты вчера в карты проиграл? Посмотри на свой рюкзак — он же пустой, как барабан.</text>
+        <next>2</next>
+      </phrase>
+      <phrase id="2">
+        <text>Ну... не то чтобы проиграл. Скорее, неудачно инвестировал в эмоциональный подъём оппонента. И детектор свой Валет под залог забрал... Но ты не кипишуй! Нам нужен один хороший заказ — и я вчера у торговца шёпотом про такой слышал!</text>
+        <next>3</next>
+      </phrase>
+      <phrase id="3">
+        <text>Шёпотом тут обсуждают либо палёный ствол, либо самоубийство. Ну, выкладывай, «инвестор».</text>
+        <next>4</next>
+      </phrase>
+      <phrase id="4">
+        <text>Рыжий лес! Тот самый участок, что открылся после последнего выброса. По слухам, там появился уникальный артефакт — «Сердце Химеры». За него «Долг» даёт столько, что можно год не работать! Но без проводника — Винтаря — мы не пойдём. Сперва дуй к Бороде, разузнай всё про заказчика.</text>
+        <next>5_skeptic</next>
+        <next>5_guide</next>
+      </phrase>
+      <phrase id="5_skeptic">
+        <text>Коля, Рыжий лес после выброса — мясорубка, там мутанты бродят, как пьяные на ярмарке.</text>
+        <next>6</next>
+      </phrase>
+      <phrase id="5_guide">
+        <text>Нам в любом случае нужен Радион-Винтарь. Ни я, ни ты тех троп не знаем.</text>
+        <next>6</next>
+      </phrase>
+      <phrase id="6">
+        <text>Вот и сходи к Бороде: и про Верещагина узнаешь, и как за Винтаря договориться. А я пока здесь прикину, что с собой брать.</text>
+        <give_info>my_intro_talk_poltos</give_info>
+        <action>ch1_quests.give_boroda_talk_task</action>
+        <next>7</next>
+      </phrase>
+      <phrase id="7">
+        <text>Хорошо, пошёл к Бороде.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_poltos_wait_boroda">
+    <has_info>my_intro_talk_poltos</has_info>
+    <dont_has_info>my_boroda_contract_info</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Я ещё не договорился с Бородой.</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Не тяни, Серёга. Пока мы тут ждём, какой-нибудь шустрый отряд заказ уведёт.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_poltos_wait_vintar">
+    <has_info>my_boroda_contract_info</has_info>
+    <dont_has_info>my_vereshagin_contract</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Я пока решаю вопрос с Бородой и майором Верещагиным.</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Давай, Серёга, получишь добро у майора — сразу приступаем к сборам.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_poltos_bar">
+    <has_info>my_vereshagin_contract</has_info>
+    <dont_has_info>my_poltos_ready</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Что там с твоим самодельным детектором, Коля?</text>
+        <next>1_start</next>
+        <next>2_return</next>
+        <next>3_wait</next>
+      </phrase>
+      <phrase id="1_start">
+        <dont_has_info>my_poltos_talked</dont_has_info>
+        <precondition>ch1_quests.not_has_fixed_detector</precondition>
+        <text>Ох, Серёга, не сыпь соль на рану... Прибор отличный — сам из южмашевских плат паял, — но вчера Валет его под залог забрал. Поговори с этим шулером, он вон у стойки трётся. Боюсь только, как бы за сутки в сырости батарея совсем не сдохла — тогда без долговского техника не обойтись.</text>
+        <give_info>my_poltos_talked</give_info>
+        <action>ch1_quests.give_poltos_detector_task</action>
+      </phrase>
+      <phrase id="2_return">
+        <precondition>ch1_quests.has_fixed_detector</precondition>
+        <text>Живой, родненький! Техник его перепаял?! Давай сюда скорее!</text>
+        <next>2_give</next>
+      </phrase>
+      <phrase id="2_give">
+        <text>Держи свой прибор. И засунь подальше от карт, пока я его об твою голову не разбил.</text>
+        <give_info>my_poltos_talked</give_info>
+        <action>ch1_quests.finish_poltos_with_fixed_det</action>
+        <next>2_done</next>
+      </phrase>
+      <phrase id="2_done">
+        <text>Спасибо, Серёга, век не забуду! А я пока схожу к костру на улице — там пацан молодой всё крутится, Тимом зовут, просится с нами. Глянешь на него сам, как время будет.</text>
+      </phrase>
+      <phrase id="3_wait">
+        <has_info>my_poltos_talked</has_info>
+        <precondition>ch1_quests.not_has_fixed_detector</precondition>
+        <text>Вытащи прибор у Валета, Серёга. Если сдохла батарея — неси к долговскому технику, без детектора я в лесу — первый кандидат на закуску.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_poltos_ready">
+    <has_info>my_poltos_ready</has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Детектор проверил? Точно не сдохнет посреди леса?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Пищит чётко, батарея новая! Как закончишь со снарягой и людьми — я готов выдвигаться.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_poltos_bye">
+    <phrase_list>
+      <phrase id="0">
+        <text>Бывай, Коля.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <!-- ===================================================================== -->
+  <!-- ВИНТАРЬ / РАДИОН (my_npc_vintar)                                      -->
+  <!-- ===================================================================== -->
+  <dialog id="my_vintar_start">
+    <phrase_list>
+      <phrase id="0">
+        <text>Я в долг не даю и заказы не беру. Иди к другим, если ищешь провожатого.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_vintar_not_contract">
+    <dont_has_info>my_vereshagin_contract</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Говорят, ты когда-то до самого центра Зоны доходил. На Ростке тебе равных нет.</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Болтают много. Слышал о твоей неудаче на Тёмной долине, Сержант — соболезную, хорошие были парни. Но с дальними ходками я завязал. Не мешай мне ствол чистить.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_vintar_recruit">
+    <has_info>my_vereshagin_contract</has_info>
+    <dont_has_info>my_vintar_talked</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>У нас есть дело, Винтарь. Не обычное. Рыжий лес, «Сердце Химеры».</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Ты соображаешь, что говоришь? Рыжий лес после выброса — это мясорубка. Я туда не сунусь даже за все деньги Зоны.</text>
+        <next>2</next>
+      </phrase>
+      <phrase id="2">
+        <text>Пять процентов от общей суммы сверху. И ещё кое-что: это личная просьба майора Верещагина из «Долга».</text>
+        <next>3</next>
+      </phrase>
+      <phrase id="3">
+        <text>Верещагин... Значит, он всё-таки нашёл способ добраться до этого проклятого места. Он был со мной в том походе, пять лет назад. Мы шли к центру Зоны. Нас было двенадцать. Вернулись двое: я и он. После этого он ушёл в «Долг», а я остался здесь. Гнить.</text>
+        <next>4</next>
+      </phrase>
+      <phrase id="4">
+        <text>Я не буду тебя уговаривать, Радион. Без тебя мы там и ста метров не пройдём. Пойдёшь — узнаем, что там произошло и почему его люди не вернулись.</text>
+        <next>5</next>
+      </phrase>
+      <phrase id="5">
+        <text>Я пойду. Но прежде чем выйду, уладь два вопроса. Первое: Борода опечатал мой ящик в баре за долг, хотя в моём схроне на юге лежит расписка, что я давно рассчитался — да только зверья там развелось; или перетри с Бородой, откуда эта недостача вообще взялась. Второе: затвор на моём «Винторезе» сносился, договорись с Токарем в подсобке Бара насчёт детали и сборки.</text>
+        <give_info>my_vintar_talked</give_info>
+        <action>ch1_quests.give_vintar_subtasks</action>
+        <next>6_raid</next>
+        <next>6_self</next>
+      </phrase>
+      <phrase id="6_raid">
+        <text>Берём стволы и идём на юг вдвоём прямо сейчас — зачистим твой схрон и заберём расписку и деталь!</text>
+        <action>ch1_quests.start_vintar_raid</action>
+        <next>7_raid</next>
+      </phrase>
+      <phrase id="7_raid">
+        <text>Вот это дело. Бери оружие на изготовку и погнали к южному костру!</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+      <phrase id="6_self">
+        <text>Понял. Поговорю с Бородой и Токарем в Баре, потом вернусь.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_vintar_progress">
+    <has_info>my_vintar_talked</has_info>
+    <dont_has_info>my_vintar_ready</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Я по поводу подготовки твоего снаряжения.</text>
+        <next>1_ask</next>
+      </phrase>
+      <phrase id="1_ask">
+        <text>Ну что, уладил вопрос с Бородой и с затвором у Токаря?</text>
+        <next>1_done_tell</next>
+        <next>2_raid_give</next>
+        <next>3_go_raid</next>
+        <next>4_wait</next>
+      </phrase>
+      <phrase id="1_done_tell">
+        <has_info>my_vintar_debt_paid</has_info>
+        <has_info>my_tech_kit_given</has_info>
+        <text>Долг перед Бородой списан, ящик открыт, а затвор на ВСС у Токаря собран.</text>
+        <give_info>my_vintar_ready</give_info>
+        <action>ch1_quests.give_farewell_boroda_task</action>
+        <next>1_done_reply</next>
+      </phrase>
+      <phrase id="1_done_reply">
+        <text>Толково. Пристрелял — этот старик снова не промахнётся. Как закончишь остальные дела по базе и попрощаешься с Бородой — ждём тебя у Северных ворот.</text>
+      </phrase>
+      <phrase id="2_raid_give">
+        <has_info>my_vintar_raid_done</has_info>
+        <dont_has_info>my_vintar_debt_paid</dont_has_info>
+        <precondition>ch1_quests.has_vintar_debt_paper</precondition>
+        <text>Схрон на юге зачистили, вот твоя расписка. Теперь вопрос с долгом перед Бородой закрыт.</text>
+        <action>ch1_quests.finish_vintar_debt_raid</action>
+        <next>2_raid_reply</next>
+      </phrase>
+      <phrase id="2_raid_reply">
+        <text>Хорошо постреляли, Сержант — как в старые добрые! Долг списан, ящик в баре открыт. Заодно передай затворную группу Токарю в подсобке, если ещё не отдал.</text>
+        <next>1_done_tell</next>
+        <next>2_raid_ok</next>
+      </phrase>
+      <phrase id="2_raid_ok">
+        <dont_has_info>my_tech_kit_given</dont_has_info>
+        <text>Занесу деталь Токарю и скоро вернусь.</text>
+      </phrase>
+      <phrase id="3_go_raid">
+        <dont_has_info>my_vintar_raid_active</dont_has_info>
+        <dont_has_info>my_vintar_debt_paid</dont_has_info>
+        <text>Передумал возиться с бумагами в Баре — пошли вдвоём выбьем твой схрон на юге!</text>
+        <action>ch1_quests.start_vintar_raid</action>
+        <next>3_go_raid_reply</next>
+      </phrase>
+      <phrase id="3_go_raid_reply">
+        <text>Вот это по-нашему. Выдвигаемся к южному костру, прикрывай фланги!</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+      <phrase id="4_wait">
+        <text>Ещё в процессе — как улажу с долгом и затвором у Токаря, сразу к тебе.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_vintar_after">
+    <has_info>my_vintar_ready</has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Как «Винторез» после ремонта?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Один выстрел — один труп, как пять лет назад. Заканчивай с остальными, потом встретимся у Северных ворот.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_vintar_bye">
+    <phrase_list>
+      <phrase id="0">
+        <text>Бывай, Винтарь.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <!-- ===================================================================== -->
+  <!-- НОВИЧОК ТИМ (my_npc_tim)                                              -->
+  <!-- ===================================================================== -->
+  <dialog id="my_tim_start">
+    <phrase_list>
+      <phrase id="0">
+        <text>Сержант! Постой! Мне сказали, вы с Винтарём и Полтосом в Рыжий лес собираетесь — возьмите меня с собой!</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_tim_start_won">
+    <phrase_list>
+      <phrase id="0">
+        <text>Фух... Сержант! Ну как я с псами разобрался?</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_tim_start_accepted">
+    <phrase_list>
+      <phrase id="0">
+        <text>Я всё проверил, Сержант — готов к выходу.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_tim_start_refused">
+    <phrase_list>
+      <phrase id="0">
+        <text>Чего тебе ещё, Сержант?</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_tim_too_early">
+    <dont_has_info>my_vereshagin_contract</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Не сейчас, парень. Я сам ещё никуда не выхожу — не путайся под ногами.</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Понял, не мешаю! Но я никуда не уйду — я тут у костра буду, подожду!</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_tim_trial">
+    <has_info>my_vereshagin_contract</has_info>
+    <precondition>ch1_quests.is_tim_unresolved</precondition>
+    <phrase_list>
+      <phrase id="0">
+        <text>Насчёт твоего желания пойти в Рыжий лес, Тим.</text>
+        <next>1_won</next>
+        <next>1_ask</next>
+        <next>1_wait</next>
+      </phrase>
+
+      <phrase id="1_won">
+        <has_info>my_tim_trial_won</has_info>
+        <text>Уф... Отбились, Сержант! Вы видели?! Я ж не дёрнулся, сам с ними справился! Ну что — гожусь в отряд?</text>
+        <next>1_won_done</next>
+      </phrase>
+      <phrase id="1_won_done">
+        <text>Не сдрейфил ты под зубами у стаи, молодец. Дай сюда пистолет на секунду — держишь ровно, пусть и с ошибками, на привале натаскаю. Берём тебя в отряд, собирайся к Северным воротам.</text>
+        <action>ch1_quests.accept_tim_after_trial</action>
+        <next>1_won_reply</next>
+      </phrase>
+      <phrase id="1_won_reply">
+        <text>Правда?! Не подведу, Сержант, честное слово! Увидимся у ворот!</text>
+      </phrase>
+
+      <phrase id="1_ask">
+        <dont_has_info>my_tim_trial_active</dont_has_info>
+        <dont_has_info>my_tim_trial_won</dont_has_info>
+        <text>Я не хочу быть обузой, правда! Посмотрите, у меня и комбез новый, и пистолет есть! Зона — это же место, где можно стать кем угодно... Возьмите меня хотя бы отмычкой, я буду полезным!</text>
+        <next>2_trial</next>
+        <next>2_gear</next>
+        <next>2_refuse</next>
+        <next>2_later</next>
+      </phrase>
+      <phrase id="2_trial">
+        <text>Болтать у костра всякий горазд. Пойдём прямо сейчас за периметр к северо-западному костру — разберёмся со стаей слепых псов. Выстоишь — пойдёшь с нами.</text>
+        <action>ch1_quests.start_tim_field_trial</action>
+        <next>3_trial</next>
+      </phrase>
+      <phrase id="3_trial">
+        <text>Есть, Сержант! Иду за тобой — покажу, что не струшу!</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+
+      <phrase id="2_gear">
+        <precondition>ch1_quests.has_tim_gear</precondition>
+        <text>Вот тебе аптечка и пачка 9x18 в запас. Ответь только быстро: что делаешь, если воздух впереди задрожал, как над асфальтом?</text>
+        <next>3_gear</next>
+      </phrase>
+      <phrase id="3_gear">
+        <text>«Жарка»! Кидаю болт и иду строго по краю! А снорка от пса по прыжку и противогазу отличу — я всё выучил!</text>
+        <next>4_gear</next>
+      </phrase>
+      <phrase id="4_gear">
+        <text>Ладно, пацан, вижу — готовился. Берём тебя отмычкой, на первом же привале погоняем с разборкой ствола. Готовься к выходу.</text>
+        <action>ch1_quests.finish_tim_gear</action>
+      </phrase>
+
+      <phrase id="2_refuse">
+        <text>Нет, Тим. Зона — это не место для подвигов, и нам там лишний груз не нужен. Оставайся в Баре, целее будешь.</text>
+        <give_info>my_tim_refused</give_info>
+        <next>3_refuse</next>
+      </phrase>
+      <phrase id="3_refuse">
+        <text>Не вернусь я никуда... Проживу на Ростке и без вашей компании!</text>
+      </phrase>
+      <phrase id="2_later">
+        <text>Подумаю ещё, вернусь позже.</text>
+      </phrase>
+
+      <phrase id="1_wait">
+        <has_info>my_tim_trial_active</has_info>
+        <dont_has_info>my_tim_trial_won</dont_has_info>
+        <text>Я готов к драке, Сержант! Веди к стае за ангар — я прямо за тобой!</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_tim_accepted_talk">
+    <has_info>my_tim_accepted</has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Как настрой, парень? Руки не трясутся?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Немного есть, врать не буду... Но пистолет проверил, аптечку переложил поближе. Жду команды к выходу!</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_tim_refused_talk">
+    <has_info>my_tim_refused</has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Может, переговорим ещё раз?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Ты уже всё сказал, Сержант. Проживу на Ростке и без вашей компании.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_tim_bye">
+    <phrase_list>
+      <phrase id="0">
+        <text>Бывай.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <!-- ===================================================================== -->
+  <!-- СБОР У СЕВЕРНЫХ ВОРОТ РОСТКА                                          -->
+  <!-- ===================================================================== -->
+  <dialog id="my_poltos_gate_start">
+    <phrase_list>
+      <phrase id="0">
+        <text>О, явился наконец! Смотри, какой рассвет серый — солнце будто само в Зону заглядывать боится. Я всё взял: аптечку, две банки тушёнки, фонарь, запасные носки... и даже детектор не забыл!</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_poltos_gate_talk">
+    <phrase_list>
+      <phrase id="0">
+        <text>А совесть не забыл?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Её я потерял ещё до Зоны, ха-ха! Да ладно тебе хмуриться, Серёга. Говори с Винтарём — и пошли, пока совсем не распогодилось.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_tim_gate_start">
+    <phrase_list>
+      <phrase id="0">
+        <text>Я готов, Сержант! Всё взял: аптечку, еду, пистолет заряжен! Буду держаться в середине группы!</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_tim_gate_talk">
+    <phrase_list>
+      <phrase id="0">
+        <text>Главное — не пали без команды и слушай, куда кричит Полтос. В лесу каждый шаг на вес золота.</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Понял, Сержант! Не подведу!</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_vintar_gate_start">
+    <phrase_list>
+      <phrase id="0">
+        <text>Слушайте меня тихо, но твёрдо. Мы идём в Рыжий лес. Это не Росток и не Тёмная долина — это место, где Зона сошла с ума. Там нет безопасных троп и нет правил. Я не обещаю, что мы вернёмся с артефактом или вообще вернёмся. Но обещаю: я сделаю всё, чтобы вытащить вас оттуда. Всех. До последнего.</text>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_gate_departure">
+    <dont_has_info>my_gate_breach_active</dont_has_info>
+    <dont_has_info>my_chapter1_complete</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Хорошо сказал, Винтарь. Отряд в сборе — можно выдвигаться к лесу?</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Стой, тихо... Слышишь хрип за оврагом?! Твари прямо с тропы на пост прут — к бою, прикрывайте фланги!</text>
+        <action>ch1_quests.start_gate_breach</action>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_dlg_gate_departure_done">
+    <has_info>my_gate_breach_done</has_info>
+    <dont_has_info>my_chapter1_complete</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Вроде отбились, все целы. Теперь дорога чиста?</text>
+        <next>1_good</next>
+        <next>1_warn</next>
+      </phrase>
+      <phrase id="1_good">
+        <precondition>ch1_quests.is_actor_well_prepared</precondition>
+        <text>Как по нотам отработали! И шлем у тебя серьёзный, и Тим в бою не подвёл, и термос Бороды при нас. С такой группой можно и «Сердце Химеры» брать. Выдвигаемся в Рыжий лес!</text>
+        <action>ch1_quests.finish_bar_chapter</action>
+        <next>2_end</next>
+      </phrase>
+      <phrase id="1_warn">
+        <precondition>ch1_quests.is_actor_under_prepared</precondition>
+        <text>Отбились, но тяжело будет: либо снаряга у тебя урезанная, либо отряд неполный вышел. Ладно, отступать поздно — берегитесь аномалий, выдвигаемся в Рыжий лес!</text>
+        <action>ch1_quests.finish_bar_chapter</action>
+        <next>2_end</next>
+      </phrase>
+      <phrase id="2_end">
+        <text>Вперёд, к переходу.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+  <dialog id="my_vintar_gate_wait">
+    <dont_has_info>my_chapter1_complete</dont_has_info>
+    <phrase_list>
+      <phrase id="0">
+        <text>Подожди пару минут, проверю рюкзак и снаряжение перед выходом.</text>
+        <next>1</next>
+      </phrase>
+      <phrase id="1">
+        <text>Не затягивай, скоро рассвет. Чем раньше выйдем — тем больше шансов.</text>
+        <next>2</next>
+      </phrase>
+      <phrase id="2">
+        <text>Сейчас вернусь.</text>
+        <action>dialogs.break_dialog</action>
+      </phrase>
+    </phrase_list>
+  </dialog>
+
+</game_dialogs>

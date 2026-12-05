@@ -1,0 +1,59 @@
+-- =====================================================================
+-- mod_main.script
+-- Единая точка входа мода: маршрутизация апдейтов по текущей локации.
+-- =====================================================================
+
+local level_handlers = {
+    bar = function()
+        if ch1_intro      then ch1_intro.update()      end
+        if ch1_spawn      then ch1_spawn.update()      end
+        if loc_bar_barman then loc_bar_barman.update() end
+        if loc_bar_env    then loc_bar_env.update()    end
+        if ch1_quests     then ch1_quests.update()     end
+        if ch1_world      then ch1_world.update()      end
+    end,
+}
+
+function update()
+    if db.actor == nil then return end
+
+    local handler = level_handlers[level.name()]
+    if handler then
+        handler()
+    end
+
+    if mod_hud_tasks and mod_hud_tasks.update then
+        mod_hud_tasks.update()
+    end
+
+    if mod_debug then
+        mod_debug.update()
+    end
+end
+
+function on_item_take(obj)
+    if ch1_quests and ch1_quests.on_item_take then
+        pcall(ch1_quests.on_item_take, obj)
+    end
+end
+
+function on_use_item(obj)
+    if not obj then return end
+    local sect = obj:section()
+    if sect == "my_bar_evidence_note" or sect == "my_shadow_map_note" then
+        pcall(function() obj:set_condition(1.0) end)
+        pcall(function() get_hud():HideActorMenu() end)
+        if mod_bar_ui and mod_bar_ui.show_note then
+            pcall(mod_bar_ui.show_note, sect)
+        end
+    end
+end
+
+function on_destroy()
+    if mod_hud_tasks and mod_hud_tasks.on_destroy then pcall(mod_hud_tasks.on_destroy) end
+    if mod_bar_ui    and mod_bar_ui.close_all    then pcall(mod_bar_ui.close_all)    end
+    if mod_ambient   and mod_ambient.stop_all    then pcall(mod_ambient.stop_all)    end
+    if mod_crowd     and mod_crowd.stop_all      then pcall(mod_crowd.stop_all)      end
+    if ch1_world     and ch1_world.on_destroy    then pcall(ch1_world.on_destroy)    end
+    if ch1_intro     and ch1_intro.on_destroy    then pcall(ch1_intro.on_destroy)    end
+end

@@ -1,0 +1,25 @@
+[logic]
+active = nil
+meet = meet@dolg_patrol
+
+[smart_terrains]
+none = true
+
+[meet@dolg_patrol]
+use = true
+allow_break = true
+abuse = false
+trade_enable = false
+meet_on_talking = false
+close_distance = 3
+close_anim = {=actor_has_weapon} threat_na, nil
+close_victim = {=actor_has_weapon} actor, nil
+close_snd_distance = 3
+close_snd_hello = {=actor_has_weapon} meet_hide_weapon, nil
+close_snd_bye = nil
+far_distance = 0
+far_anim = nil
+far_snd_distance = 0
+far_snd = nil
+far_victim = nil
+snd_on_use = nil

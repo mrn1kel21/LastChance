@@ -1,0 +1,11 @@
+[logic]
+active = {+my_vintar_debt_paid} ph_idle@open, ph_idle@locked
+
+[ph_idle@locked]
+nonscript_usable = false
+tips = my_vintar_box_locked_tip
+on_info = {+my_vintar_debt_paid} ph_idle@open
+
+[ph_idle@open]
+nonscript_usable = true
+tips = inventory_box_use

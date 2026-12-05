@@ -1,0 +1,264 @@
+-- =====================================================================
+-- loc_bar_barman.script
+-- Спавн и скриптовое поведение бармена в Баре без all.spawn.
+-- =====================================================================
+
+local dbg                       = mod_utils.dbg
+local find_by_section           = mod_utils.find_by_section
+local disable_combat_and_danger = mod_utils.disable_combat_and_danger
+
+local NPC_X, NPC_Y, NPC_Z = 132.77, -4.83, 20.52
+local NPC_LVID, NPC_GVID  = 8928, 1
+local OFF_X, OFF_Z        = 0, 2
+local TELEPORT_TO_BARMAN  = false
+
+local BARMAN_SECTION       = "my_npc_barman"
+local BARMAN_CLEAN_ENABLED = true
+local BARMAN_WORK_ANIM     = "wait_trade"
+local BARMAN_TALK_ANIM     = "my_barman_talk"
+local BARMAN_WALK_ANIM     = "walk_noweap"
+local BARMAN_WORK_MS       = 15000
+local BARMAN_WALK_MAX_MS   = 12000
+local BARMAN_MEET_DIST     = 2.5
+local BARMAN_RESET_DIST    = 4.5
+
+local BARMAN_POINTS = {
+    { x = 128.02, y = -4.82, z = 20.67, lvid = 7959, gvid = 1, look = { look_position = vector():set(128.02, -4.82, 25.67) } },
+    { x = 133.06, y = -4.83, z = 20.83, lvid = 8929, gvid = 1, look = { look_position = vector():set(133.06, -4.83, 25.83) } },
+}
+
+local BARMAN_LOOT_KEEP = {
+    bread = true, kolbasa = true, conserva = true,
+    vodka = true, bandage = true, medkit = true,
+}
+
+local barman = {
+    id            = nil,
+    cleaned       = false,
+    scan_t        = 0,
+    next_step_t   = 0,
+    pt_idx        = 1,
+    state         = "WALK",
+    walk_init     = false,
+    work_init     = false,
+    walk_start_t  = 0,
+    work_end_t    = 0,
+    work_remain_t = 0,
+    is_greeting   = false,
+    talking       = false,
+}
+local look_actor_tbl = { look_object = nil }
+local err_next_t = 0
+
+local function barman_find_id(now)
+    if barman.id then return barman.id end
+    local sid = get_story_object_id(BARMAN_SECTION)
+    if sid then
+        barman.id = sid
+        return sid
+    end
+    if now < barman.scan_t then return nil end
+    barman.scan_t = now + 5000
+    barman.id = find_by_section(BARMAN_SECTION)
+    return barman.id
+end
+
+local function barman_clean_loot(npc)
+    local ids = {}
+    npc:iterate_inventory(function(owner, item)
+        if not BARMAN_LOOT_KEEP[item:section()] then
+            ids[#ids + 1] = item:id()
+        end
+    end, npc)
+    local removed = 0
+    for _, iid in ipairs(ids) do
+        local se = alife():object(iid)
+        if se then
+            alife():release(se, true)
+            removed = removed + 1
+        end
+    end
+    dbg("BARMAN: dead, removed %d items from corpse", removed)
+end
+
+local function stop_movement(npc)
+    npc:set_desired_position()
+    npc:set_desired_direction()
+    npc:set_dest_level_vertex_id(npc:level_vertex_id())
+    npc:set_movement_type(move.stand)
+end
+
+local function start_walk_to(npc, pt, now)
+    barman.walk_init = true
+    barman.work_init = false
+    barman.walk_start_t = now
+    npc:set_desired_position()
+    npc:set_desired_direction()
+    npc:set_detail_path_type(move.line)
+    npc:set_path_type(game_object.level_path)
+    npc:set_dest_level_vertex_id(pt.lvid)
+    state_mgr.set_state(npc, BARMAN_WALK_ANIM)
+end
+
+local function start_work_at(npc, pt, now, duration_ms)
+    barman.state = "WORK"
+    barman.walk_init = false
+    barman.work_init = true
+    barman.walk_start_t = 0
+    barman.work_end_t = now + duration_ms
+    barman.work_remain_t = duration_ms
+    stop_movement(npc)
+    state_mgr.set_state(npc, BARMAN_WORK_ANIM, nil, nil, pt.look)
+end
+
+local function barman_update()
+    local now = time_global()
+    if now < barman.next_step_t then return end
+    barman.next_step_t = now + 100
+
+    local id = barman_find_id(now)
+    if not id then return end
+
+    local npc = level.object_by_id(id)
+    if not npc then
+        barman.walk_init = false
+        barman.work_init = false
+        return
+    end
+
+    if not npc:alive() then
+        if BARMAN_CLEAN_ENABLED and not barman.cleaned then
+            barman.cleaned = true
+            barman_clean_loot(npc)
+        end
+        return
+    end
+
+    local st = db.storage[id]
+    if not st or not st.state_mgr then return end
+
+    if not st._barman_inited then
+        pcall(function()
+            npc:invulnerable(true)
+            npc:can_select_weapon(false)
+            npc:enable_trade()
+            npc:enable_talk()
+        end)
+        disable_combat_and_danger(npc, "_barman_inited")
+        barman.walk_init = false
+        barman.work_init = false
+    end
+
+    if npc.is_talk_enabled and not npc:is_talk_enabled() then
+        npc:enable_talk()
+    end
+
+    local pos = npc:position()
+    local actor_pos = db.actor:position()
+    local dist_to_actor = pos:distance_to(actor_pos)
+
+    local ok_talk, is_talking = pcall(npc.is_talking, npc)
+    is_talking = ok_talk and is_talking or false
+
+    local in_meet = (dist_to_actor <= BARMAN_MEET_DIST)
+        or (barman.talking and dist_to_actor <= BARMAN_RESET_DIST)
+        or is_talking
+
+    if in_meet then
+        if not barman.talking then
+            barman.talking = true
+            barman.walk_init = false
+            barman.work_init = false
+            if barman.state == "WORK" then
+                barman.work_remain_t = math.max(0, barman.work_end_t - now)
+            end
+            stop_movement(npc)
+            look_actor_tbl.look_object = db.actor
+            state_mgr.set_state(npc, BARMAN_TALK_ANIM, nil, nil, look_actor_tbl)
+            if not barman.is_greeting then
+                barman.is_greeting = true
+                pcall(xr_sound.set_sound_play, npc:id(), "zat_b30_barmen_greeting")
+            end
+        elseif state_mgr.get_state(npc) ~= BARMAN_TALK_ANIM then
+            look_actor_tbl.look_object = db.actor
+            state_mgr.set_state(npc, BARMAN_TALK_ANIM, nil, nil, look_actor_tbl)
+        end
+        return
+    else
+        if barman.talking then
+            barman.talking = false
+            barman.walk_init = false
+            barman.work_init = false
+            if barman.state == "WORK" then
+                barman.work_end_t = now + (barman.work_remain_t or BARMAN_WORK_MS)
+            end
+        end
+        if dist_to_actor > BARMAN_RESET_DIST then
+            barman.is_greeting = false
+        end
+    end
+
+    local pt = BARMAN_POINTS[barman.pt_idx]
+
+    if barman.state == "WORK" then
+        if now >= barman.work_end_t then
+            barman.pt_idx = (barman.pt_idx == 1) and 2 or 1
+            barman.state = "WALK"
+            start_walk_to(npc, BARMAN_POINTS[barman.pt_idx], now)
+        elseif not barman.work_init or state_mgr.get_state(npc) ~= BARMAN_WORK_ANIM then
+            barman.work_init = true
+            state_mgr.set_state(npc, BARMAN_WORK_ANIM, nil, nil, pt.look)
+        end
+
+    elseif barman.state == "WALK" then
+        if not barman.walk_init then
+            start_walk_to(npc, pt, now)
+            return
+        end
+
+        local dx, dz = pos.x - pt.x, pos.z - pt.z
+        local dist_to_pt = math.sqrt(dx * dx + dz * dz)
+        local timed_out = (now - barman.walk_start_t) >= BARMAN_WALK_MAX_MS
+        local can_reach = (not npc.accessible) or npc:accessible(pt.lvid)
+
+        if dist_to_pt < 0.45 or (npc:path_completed() and dist_to_pt < 1.0) or timed_out or not can_reach then
+            if (timed_out or not can_reach) and dist_to_pt > 0.7 then
+                npc:set_npc_position(vector():set(pt.x, pt.y, pt.z))
+            end
+            start_work_at(npc, pt, now, BARMAN_WORK_MS)
+        elseif state_mgr.get_state(npc) ~= BARMAN_WALK_ANIM then
+            start_walk_to(npc, pt, now)
+        end
+    end
+end
+
+function update()
+    if db.actor == nil then return end
+
+    if not has_alife_info("my_npc_spawned") then
+        local pos = vector():set(NPC_X, NPC_Y, NPC_Z)
+        local ok, err = pcall(function()
+            local se = alife():create(BARMAN_SECTION, pos, NPC_LVID, NPC_GVID)
+            if se then barman.id = se.id end
+        end)
+        if not ok then
+            dbg("MY_SPAWN ERROR: %s", tostring(err))
+            return
+        end
+        db.actor:give_info_portion("my_npc_spawned")
+    end
+
+    local ok_bm, err_bm = pcall(barman_update)
+    if not ok_bm and time_global() > err_next_t then
+        err_next_t = time_global() + 5000
+        dbg("BARMAN ERROR: %s", tostring(err_bm))
+    end
+
+    if TELEPORT_TO_BARMAN and not has_alife_info("my_player_moved") then
+        local ppos = vector():set(NPC_X + OFF_X, NPC_Y + 0.1, NPC_Z + OFF_Z)
+        db.actor:set_actor_position(ppos)
+        local dir = vector():set(NPC_X, NPC_Y, NPC_Z):sub(ppos)
+        db.actor:set_actor_direction(-dir:getH())
+        db.actor:give_info_portion("my_player_moved")
+    end
+end

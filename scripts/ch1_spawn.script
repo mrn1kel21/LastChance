@@ -1,0 +1,255 @@
+-- =====================================================================
+-- ch1_spawn.script
+-- Спавн сюжетных NPC Главы 1 (Бар) с поддержкой эскорта.
+-- =====================================================================
+
+local dbg              = mod_utils.dbg
+local release_old      = mod_utils.release_old
+local anchor_story_npc = mod_utils.anchor_story_npc
+
+local GUEST_STOP_X = 131.44
+local GUEST_STOP_Z = 28.21
+local INFO_ARRIVED = "my_poltos_arrived"
+
+local DEPARTED_SECTIONS = {
+    my_npc_vintar = true,
+    my_npc_poltos = true,
+    my_npc_tim    = true,
+}
+
+local EXTRA_NPCS = {
+    {
+        section = "my_npc_valet",
+        info    = "my_npc_valet_spawned",
+        x = 139.04, y = -4.82, z = 20.10,
+        lvid = 10177, gvid = 1,
+        lock_pos = true,
+    },
+    {
+        section = "my_npc_pistrun",
+        info    = "my_npc_pistrun_spawned",
+        x = 127.56, y = -4.83, z = 25.41,
+        lvid = 7963, gvid = 1,
+        enabled = true,
+        respawn = true,
+        lock_pos = true,
+    },
+    {
+        section = "tech_bar",
+        info    = "tech_bar_spawned",
+        x = 117.57, y = -5.31, z = 17.16,
+        lvid = 6677, gvid = 1,
+        enabled = true,
+        lock_pos = true,
+    },
+    {
+        section = "my_npc_vintar",
+        info    = "my_npc_vintar_spawned",
+        x = 256.60, y = -0.01, z = 18.06,
+        lvid = 39583, gvid = 3,
+        lock_pos = true,
+    },
+    {
+        section = "my_npc_poltos",
+        info    = "my_npc_poltos_spawned",
+        x = 122.35, y = -3.31, z = 36.23,
+        lvid = 7265, gvid = 1,
+        enabled = true,
+        after_scene = true,
+        lock_after_info = INFO_ARRIVED,
+        lock_x = GUEST_STOP_X, lock_y = -4.82, lock_z = GUEST_STOP_Z,
+    },
+    {
+        section = "machine_tech_dolg",
+        info    = "machine_tech_dolg_spawned",
+        x = 194.19, y = 0.37, z = 80.08,
+        lvid = 21278, gvid = 3,
+        enabled = true,
+        lock_pos = true,
+    },
+    {
+        section = "my_npc_vereshagin",
+        info    = "my_npc_vereshagin_spawned",
+        x = 224.73, y = -5.24, z = 130.59,
+        lvid = 30955, gvid = 4,
+        enabled = true,
+        lock_pos = true,
+    },
+    {
+        section = "my_npc_tim",
+        info    = "my_npc_tim_spawned",
+        x = 255.10, y = -0.01, z = 17.75,
+        lvid = 39000, gvid = 3,
+        enabled = true,
+        lock_pos = true,
+    },
+}
+
+local all_extras_spawned = false
+local respawned          = {}
+local err_next           = {}
+local anchored_ids       = {}
+local story_anchored     = {}
+local anchors_scanned    = false
+local next_anchor_t      = 0
+
+local function spawn_extra(n)
+    if n.enabled == false then return true end
+    if n.after_scene and ch1_intro and not ch1_intro.is_scene_started() then
+        return false
+    end
+
+    if n.respawn then
+        if respawned[n.section] then return true end
+        respawned[n.section] = true
+        pcall(release_old, n.section)
+    elseif has_alife_info(n.info) then
+        return true
+    end
+
+    if not system_ini():section_exist(n.section) then
+        dbg("[%s] section not found in spawn_sections", n.section)
+        return true
+    end
+
+    local pos = vector():set(n.x, n.y + 0.15, n.z)
+    local lv = n.lvid
+    pcall(function()
+        local check_lv = level.vertex_id(pos)
+        if check_lv and check_lv < 4294967295 then lv = check_lv end
+    end)
+
+    local ok, err = pcall(function()
+        local se = alife():create(n.section, pos, lv, n.gvid)
+        if se then
+            anchored_ids[n.section] = se.id
+            story_anchored[n.section] = nil
+            if n.yaw then
+                se.angle = vector():set(0, math.rad(n.yaw), 0)
+            end
+        end
+    end)
+
+    if not ok then
+        dbg("CH1_SPAWN %s ERROR: %s", n.section, tostring(err))
+        return false
+    end
+
+    dbg("[%s] created at (%.2f, %.2f, %.2f) lvid=%d", n.section, pos.x, pos.y, pos.z, lv)
+    if not has_alife_info(n.info) then
+        db.actor:give_info_portion(n.info)
+    end
+    return true
+end
+
+local function update_story_anchors()
+    local now = time_global()
+    if now < next_anchor_t then return end
+    next_anchor_t = now + 500
+
+    local departed = has_alife_info("my_gate_squad_spawned")
+    local missing = {}
+    local has_missing = false
+    for _, n in ipairs(EXTRA_NPCS) do
+        if not (departed and DEPARTED_SECTIONS[n.section]) then
+            local should_lock = n.lock_pos or (n.lock_after_info and has_alife_info(n.lock_after_info))
+            if should_lock and not anchored_ids[n.section] then
+                local sid = get_story_object_id(n.section)
+                if sid then
+                    anchored_ids[n.section] = sid
+                elseif not anchors_scanned then
+                    missing[n.section] = true
+                    has_missing = true
+                end
+            end
+        end
+    end
+
+    if has_missing and not anchors_scanned then
+        anchors_scanned = true
+        for id = 0, 65534 do
+            local se = alife():object(id)
+            if se then
+                local sect = se:section_name()
+                if missing[sect] then
+                    anchored_ids[sect] = id
+                end
+            end
+        end
+    end
+
+    for _, n in ipairs(EXTRA_NPCS) do
+        if departed and DEPARTED_SECTIONS[n.section] then
+            anchored_ids[n.section] = nil
+            story_anchored[n.section] = nil
+        else
+            local is_escort = ch1_quests and ch1_quests.is_npc_escorting and ch1_quests.is_npc_escorting(n.section)
+            local should_lock = (not is_escort) and (n.lock_pos or (n.lock_after_info and has_alife_info(n.lock_after_info)))
+
+            if should_lock then
+                local id = anchored_ids[n.section]
+                local se = id and alife():object(id)
+                if se and se:section_name() == n.section then
+                    local o = level.object_by_id(id)
+                    if o and o:alive() then
+                        if not o:is_talking() and o:best_enemy() == nil then
+                            local st = db.storage[id]
+                            if st and st.remark then
+                                local ax = n.lock_x or n.x
+                                local ay = n.lock_y or n.y
+                                local az = n.lock_z or n.z
+                                local cur = o:position()
+                                local dx, dz = cur.x - ax, cur.z - az
+                                local pos_shifted = (dx * dx + dz * dz) > 0.0225 or math.abs(cur.y - ay) > 0.6
+                                local sec_changed = (story_anchored[n.section] ~= st.active_section)
+
+                                if pos_shifted or sec_changed then
+                                    local target_pos = vector():set(ax, ay, az)
+                                    if pos_shifted then
+                                        o:set_npc_position(target_pos)
+                                    end
+                                    anchor_story_npc(o, st, target_pos)
+                                    story_anchored[n.section] = st.active_section
+                                end
+                            end
+                        end
+                    else
+                        story_anchored[n.section] = nil
+                    end
+                elseif id then
+                    anchored_ids[n.section] = nil
+                    story_anchored[n.section] = nil
+                end
+            end
+        end
+    end
+end
+
+function update()
+    if db.actor == nil then return end
+
+    if not all_extras_spawned then
+        local all_done = true
+        for _, n in ipairs(EXTRA_NPCS) do
+            local ok, done_or_err = pcall(spawn_extra, n)
+            if not ok then
+                all_done = false
+                if time_global() > (err_next[n.section] or 0) then
+                    err_next[n.section] = time_global() + 5000
+                    dbg("[%s] ERROR: %s", n.section, tostring(done_or_err))
+                end
+            elseif not done_or_err then
+                all_done = false
+            end
+        end
+        if all_done then
+            all_extras_spawned = true
+        end
+    end
+
+    local ok_an, err_an = pcall(update_story_anchors)
+    if not ok_an and time_global() > (err_next["anchors"] or 0) then
+        err_next["anchors"] = time_global() + 5000
+        dbg("ANCHORS ERROR: %s", tostring(err_an))
+    end
+end

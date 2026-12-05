@@ -1,0 +1,15 @@
+<w>
+	<icon_static x="0" y="2" width="49" height="29" stretch="1"/>
+
+	<time_static x="58" y="0" width="42" height="16">
+		<text font="ui_font_bender_16" r="176" g="173" b="164"/>
+	</time_static>
+
+	<caption_static x="102" y="0" width="480" height="18">
+		<text font="ui_font_bender_bold_18" r="232" g="232" b="232"/>
+	</caption_static>
+
+	<msg_static x="58" y="24" width="540" height="18" complex_mode="1">
+		<text font="ui_font_bender_16" r="176" g="173" b="164"/>
+	</msg_static>
+</w>
